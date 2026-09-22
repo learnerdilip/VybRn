@@ -1,0 +1,353 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  Alert,
+} from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Phone, Compass } from 'lucide-react-native';
+import { TopBar } from '@/components/shell/TopBar';
+import { ChatTranscript } from '@/components/chat/ChatTranscript';
+import { ChatComposer } from '@/components/chat/ChatComposer';
+import { CallSheet } from '@/components/chat/CallSheet';
+import { TopicSheet } from '@/components/chat/TopicSheet';
+import { ChapterStrip } from '@/components/profile/VybMeter';
+import { useJourney } from '@/hooks/useJourney';
+import { useDemo } from '@/hooks/useDemo';
+import { useIntroductions } from '@/hooks/useIntroductions';
+import { matches } from '@/data/matchData';
+import {
+  QUESTIONS_PER_SESSION,
+  chapterBridges,
+  dimensions,
+  followUpTurns,
+  introMessages,
+  journeyTurns,
+  sessionBreakLines,
+  welcomeBackLines,
+  spokenAnswerFor,
+} from '@/data/journeyData';
+import { DimensionId, JourneyTurn, ChatMessage } from '@/types/journey';
+import { colors } from '@/theme/colors';
+
+const allTurns = [...journeyTurns, ...followUpTurns];
+const findTurn = (id: string | null) => allTurns.find((t) => t.id === id) ?? null;
+const pick = <T,>(arr: T[], n: number): T => arr[n % arr.length]!;
+
+export default function ChatScreen() {
+  const router = useRouter();
+  const searchParams = useLocalSearchParams<{ topic?: string }>();
+  const topic = searchParams.topic as DimensionId | undefined;
+
+  const journey = useJourney();
+  const { state, stats, hydrated } = journey;
+  const demo = useDemo();
+  const { unlocked } = useIntroductions();
+
+  const [typing, setTyping] = useState(false);
+  const [breakPending, setBreakPending] = useState(false);
+  const [onCall, setOnCall] = useState(false);
+  const [topicOpen, setTopicOpen] = useState(false);
+
+  const booted = useRef(false);
+  const asking = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const lastDim = useRef<string | null>(null);
+
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(setTimeout(fn, ms));
+  };
+
+  useEffect(() => {
+    return () => {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      asking.current = false;
+    };
+  }, []);
+
+  const currentTurn = findTurn(state.pendingId);
+
+  const push = (msgs: ChatMessage[]) => {
+    journey.pushMessages(msgs.map((m) => ({ ...m, day: demo.day })));
+  };
+
+  const nudge = (): string | null => {
+    const fresh = unlocked.find((i) => i.status === 'new');
+    if (fresh && demo.markNudged(`intro-${fresh.id}`)) {
+      const m = matches[fresh.id];
+      return `While we were talking I found someone. ${m?.name ?? 'Your introduction'} is waiting in Matches, with the full compatibility breakdown.`;
+    }
+    const fb = demo.state.feedback[0];
+    if (fb && demo.markNudged(`feedback-${fb.at}`)) {
+      return `Thank you for telling me about ${fb.name}. I've adjusted what I look for — a few more answers and my next shortlist will be sharper.`;
+    }
+    if (demo.day >= 6 && !demo.plan && demo.markNudged(`trial-${demo.day}`)) {
+      return `We're on day ${demo.day} of your seven. I'd like to keep looking for you after this — have a look at the plans when you're ready.`;
+    }
+    if (demo.day > 1 && demo.markNudged(`day-${demo.day}`)) {
+      return `Day ${demo.day}. I kept looking overnight — let's carry on where we stopped.`;
+    }
+    return null;
+  };
+
+  const ask = (previousDim: string | null, delay = 900) => {
+    asking.current = true;
+    setTyping(true);
+    later(() => {
+      const nextTurn = journey.nextTurn();
+      setTyping(false);
+      asking.current = false;
+      if (!nextTurn) return;
+
+      const msgs: ChatMessage[] = [];
+      const isFollow = nextTurn.id.startsWith('f-');
+      if (!isFollow && nextTurn.dim !== previousDim) {
+        msgs.push({ from: 'vyb', text: chapterBridges[nextTurn.dim] });
+      }
+      msgs.push({ from: 'vyb', text: nextTurn.question });
+      push(msgs);
+      journey.setPending(nextTurn.id);
+      lastDim.current = nextTurn.dim;
+    }, delay);
+  };
+
+  const askDim = (dim: DimensionId, delay = 800) => {
+    asking.current = true;
+    setTyping(true);
+    later(() => {
+      setTyping(false);
+      asking.current = false;
+      const answers = journey.state.answers;
+      const turn =
+        journeyTurns.find((t) => t.dim === dim && !answers[t.id]) ??
+        journeyTurns.filter((t) => t.dim === dim).slice(-1)[0] ??
+        null;
+      if (!turn) return;
+      push([
+        { from: 'vyb', text: chapterBridges[dim] },
+        { from: 'vyb', text: turn.question },
+      ]);
+      journey.setPending(turn.id);
+      lastDim.current = dim;
+    }, delay);
+  };
+
+  // Topic parameter
+  useEffect(() => {
+    if (!hydrated || !topic) return;
+    booted.current = true;
+    if (state.paused) journey.resume();
+    if (!state.started) journey.start();
+    setBreakPending(false);
+    journey.resetBreak();
+    push([{ from: 'you', text: "Let's talk about this" }]);
+    askDim(topic, 600);
+  }, [hydrated, topic]);
+
+  // Main self-healing turn loop
+  useEffect(() => {
+    if (!hydrated || topic) return;
+    if (typing || breakPending || asking.current || state.pendingId) return;
+
+    const answered = Object.values(state.answers);
+    const prevDim = answered.length ? answered[answered.length - 1]!.dim : null;
+    if (!lastDim.current) lastDim.current = prevDim;
+
+    if (!state.started) {
+      if (state.messages.length === 0) {
+        booted.current = true;
+        push(introMessages.map((text) => ({ from: 'vyb' as const, text })));
+      }
+      return;
+    }
+
+    if (state.messages.length === 0) {
+      booted.current = true;
+      push([
+        {
+          from: 'vyb',
+          text: stats.answered
+            ? 'Last time you gave me the foundations. Now I want the detail — the more we talk, the more certain I get about who fits you.'
+            : "I'm Vyb. Every conversation we have makes me more certain about who fits you. Let's begin.",
+        },
+      ]);
+      const opener = nudge();
+      if (opener) push([{ from: 'vyb', text: opener }]);
+      ask(null, 700);
+      return;
+    }
+
+    if (state.paused) {
+      journey.resume();
+      const back = nudge();
+      push([{ from: 'vyb', text: back ?? pick(welcomeBackLines, stats.answered) }]);
+      ask(lastDim.current, 900);
+      return;
+    }
+
+    if (state.sinceBreak >= QUESTIONS_PER_SESSION && booted.current) {
+      setBreakPending(true);
+      return;
+    }
+
+    booted.current = true;
+    const line = nudge();
+    if (line) push([{ from: 'vyb', text: line }]);
+    ask(lastDim.current ?? prevDim, 500);
+  }, [
+    hydrated,
+    topic,
+    typing,
+    breakPending,
+    state.pendingId,
+    state.paused,
+    state.started,
+    state.messages.length,
+  ]);
+
+  const handleSend = (text: string) => {
+    if (!text.trim()) return;
+    const userText = text.trim();
+
+    if (!state.started) {
+      push([{ from: 'you', text: userText }]);
+      journey.start();
+      setTyping(true);
+      later(() => {
+        setTyping(false);
+        ask(null, 400);
+      }, 700);
+      return;
+    }
+
+    if (breakPending) {
+      push([{ from: 'you', text: userText }]);
+      setBreakPending(false);
+      journey.resetBreak();
+      ask(lastDim.current, 600);
+      return;
+    }
+
+    if (!currentTurn) {
+      push([{ from: 'you', text: userText }]);
+      setTyping(true);
+      later(() => {
+        setTyping(false);
+        ask(lastDim.current, 400);
+      }, 600);
+      return;
+    }
+
+    // Answer the current turn
+    push([{ from: 'you', text: userText }]);
+    const turn = currentTurn;
+    journey.recordAnswer(turn.id, userText, 3);
+    journey.clearPending();
+
+    setTyping(true);
+    later(() => {
+      setTyping(false);
+      const ack = spokenAnswerFor(turn, userText.length);
+      push([{ from: 'vyb', text: ack }]);
+
+      if (journey.state.sinceBreak >= QUESTIONS_PER_SESSION) {
+        setBreakPending(true);
+      } else {
+        ask(turn.dim, 800);
+      }
+    }, 850);
+  };
+
+  const handlePickOption = (option: string) => {
+    handleSend(option);
+  };
+
+  const options = breakPending
+    ? ['Keep going', 'Take a break']
+    : !state.started
+    ? ["I'm ready", 'Tell me how you work']
+    : currentTurn?.quickReplies;
+
+  return (
+    <View style={styles.container}>
+      <TopBar
+        title="Vyb Chat"
+        right={
+          <View style={styles.headerRight}>
+            <TouchableOpacity
+              onPress={() => setTopicOpen(true)}
+              style={styles.iconBtn}
+            >
+              <Compass size={18} color={colors.foreground} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setOnCall(true)}
+              style={[styles.iconBtn, styles.callBtn]}
+            >
+              <Phone size={16} color={colors.white} />
+            </TouchableOpacity>
+          </View>
+        }
+      />
+
+      <ChapterStrip />
+
+      <View style={styles.chatArea}>
+        <ChatTranscript messages={state.messages} isTyping={typing} />
+
+        <ChatComposer
+          options={options}
+          onSend={handleSend}
+          onPickOption={handlePickOption}
+          placeholder={breakPending ? 'Keep talking or pause?' : 'Message Vyb...'}
+        />
+      </View>
+
+      <CallSheet
+        visible={onCall}
+        onClose={() => setOnCall(false)}
+        currentTurn={currentTurn}
+        onAnswer={handleSend}
+      />
+
+      <TopicSheet
+        visible={topicOpen}
+        onClose={() => setTopicOpen(false)}
+        onPickDimension={(dimId) => {
+          setTopicOpen(false);
+          askDim(dimId, 400);
+        }}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  callBtn: {
+    backgroundColor: colors.coral,
+  },
+  chatArea: {
+    flex: 1,
+    paddingBottom: 95,
+  },
+});
