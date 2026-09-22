@@ -5,10 +5,20 @@
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@app/*": ["./app/*"]
+      "@/*": [
+        "./src/*"
+      ],
+      "@app/*": [
+        "./app/*"
+      ]
     }
   },
-  "include": ["src/**/*", "app/**/*", "expo-env.d.ts"],
-  "exclude": ["migration_context", "node_modules"]
+  "include": [
+    "src/**/*",
+    "app/**/*"
+  ],
+  "exclude": [
+    "migration_context",
+    "node_modules"
+  ]
 }
