@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,8 @@ import { useOnboarding } from '@/hooks/useOnboarding';
 import { useVybUser } from '@/hooks/useVybUser';
 import { guaranteeLine } from '@/data/matchData';
 import { colors, gradients } from '@/theme/colors';
+import { usersApi } from '@/services/api';
+import { authService } from '@/services/authService';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -37,6 +39,27 @@ export default function ProfileScreen() {
       setBusy(null);
     }, 350);
   };
+
+  useEffect(() => {
+    let mounted = true;
+    async function sync() {
+      try {
+        if (!await authService.isAuthenticated()) return;
+        const res = await usersApi.getMyProfile();
+        if (mounted && res.data) {
+          set({
+            firstName: res.data.firstName ?? undefined,
+            lastName: res.data.lastName ?? undefined,
+            city: res.data.city ?? undefined,
+            profession: res.data.profession ?? undefined,
+            verified: res.data.verified,
+          });
+        }
+      } catch {}
+    }
+    sync();
+    return () => { mounted = false; };
+  }, []);
 
   return (
     <View style={styles.container}>

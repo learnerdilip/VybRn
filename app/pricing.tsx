@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,10 +11,31 @@ import { PlanCard } from '@/components/matches/PlanCard';
 import { useDemo } from '@/hooks/useDemo';
 import { plans, guaranteeLine } from '@/data/matchData';
 import { colors } from '@/theme/colors';
+import { plansApi } from '@/services/api';
 
 export default function PricingScreen() {
   const router = useRouter();
   const demo = useDemo();
+
+  const [displayPlans, setDisplayPlans] = useState(plans);
+  const [displayGuarantee, setDisplayGuarantee] = useState(guaranteeLine);
+
+  useEffect(() => {
+    let mounted = true;
+    async function sync() {
+      try {
+        const res = await plansApi.getPlans();
+        if (mounted && res.data?.plans?.length > 0) {
+          setDisplayPlans(res.data.plans as any);
+          if (res.data.guarantee) {
+            setDisplayGuarantee(res.data.guarantee);
+          }
+        }
+      } catch {}
+    }
+    sync();
+    return () => { mounted = false; };
+  }, []);
 
   const handleSelectPlan = (id: string) => {
     demo.choosePlan(id);
@@ -36,7 +57,7 @@ export default function PricingScreen() {
         </Text>
 
         <View style={styles.plansList}>
-          {plans.map((p) => (
+          {displayPlans.map((p) => (
             <PlanCard
               key={p.id}
               plan={p}
@@ -50,7 +71,7 @@ export default function PricingScreen() {
         </View>
 
         <View style={styles.guaranteeBox}>
-          <Text style={styles.guaranteeText}>{guaranteeLine}</Text>
+          <Text style={styles.guaranteeText}>{displayGuarantee}</Text>
         </View>
 
         <Text style={styles.footerDomain}>vybmatch.ai</Text>

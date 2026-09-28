@@ -11,6 +11,8 @@ import { Bell, Heart, Sparkles } from 'lucide-react-native';
 import { TopBar } from '@/components/shell/TopBar';
 import { useDemo } from '@/hooks/useDemo';
 import { colors } from '@/theme/colors';
+import { notificationsApi } from '@/services/api';
+import { authService } from '@/services/authService';
 
 function timeAgo(at: number) {
   const mins = Math.max(1, Math.round((Date.now() - at) / 60000));
@@ -28,6 +30,18 @@ export default function NotificationsScreen() {
     const t = setTimeout(markAllRead, 900);
     return () => clearTimeout(t);
   }, [markAllRead]);
+
+  useEffect(() => {
+    let mounted = true;
+    async function sync() {
+      try {
+        if (!await authService.isAuthenticated()) return;
+        notificationsApi.markAllRead().catch(() => {});
+      } catch {}
+    }
+    sync();
+    return () => { mounted = false; };
+  }, []);
 
   return (
     <View style={styles.container}>

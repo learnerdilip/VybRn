@@ -32,12 +32,16 @@ import {
 } from '@/data/onboardingData';
 import { colors } from '@/theme/colors';
 import { PartnerPrefs } from '@/types/onboarding';
+import { toUpdateProfileRequest, toUpdatePreferencesRequest } from '@/lib/onboardingToApi';
+import { usersApi } from '@/services/api';
+import { authService } from '@/services/authService';
 
 export default function EditDetailsScreen() {
   const router = useRouter();
   const { data, set } = useOnboarding();
   const { logActivity } = useDemo();
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const prefs = data.partnerPrefs || ({} as PartnerPrefs);
   const ageMin = prefs.ageMin || 24;
@@ -47,8 +51,23 @@ export default function EditDetailsScreen() {
     set({ partnerPrefs: { ...prefs, ...patch } });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    setSaving(true);
     logActivity('Your details changed', "I've re-checked your shortlist against the new details.");
+
+    // Sync to backend — fire both endpoints in parallel, never block the UI on failure
+    try {
+      if (await authService.isAuthenticated()) {
+        await Promise.allSettled([
+          usersApi.updateMyProfile(toUpdateProfileRequest(data)),
+          usersApi.updatePartnerPreferences(toUpdatePreferencesRequest(data.partnerPrefs ?? {})),
+        ]);
+      }
+    } catch {
+      // Network or auth error — local data already saved, safe to continue
+    }
+
+    setSaving(false);
     setSaved(true);
     setTimeout(() => {
       router.back();
@@ -470,8 +489,8 @@ export default function EditDetailsScreen() {
 
       {/* Floating Save Button */}
       <View style={styles.footerBar}>
-        <PillButton onPress={handleSave}>
-          {saved ? 'Saved!' : 'Save changes'}
+        <PillButton onPress={handleSave} disabled={saving}>
+          {saving ? 'Saving…' : saved ? 'Saved!' : 'Save changes'}
         </PillButton>
       </View>
     </View>

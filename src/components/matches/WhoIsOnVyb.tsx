@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, Pressable, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { Sparkles, X } from "lucide-react-native";
@@ -6,6 +6,7 @@ import { BottomSheet } from "../shell/BottomSheet";
 import { PillButton } from "../shell/PillButton";
 import { useOnboarding } from "../../hooks/useOnboarding";
 import { feedService } from "../../services/feedService";
+import { feedApi } from "../../services/api";
 import { FeedMember } from "../../types";
 import { colors } from "../../theme/colors";
 import { typography } from "../../theme/typography";
@@ -15,7 +16,27 @@ export function WhoIsOnVyb() {
   const router = useRouter();
   const { data } = useOnboarding();
   const members = feedService.getMembersForUser(data.gender);
+  const [apiMembers, setApiMembers] = useState<FeedMember[]>([]);
   const [selectedMember, setSelectedMember] = useState<FeedMember | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    async function sync() {
+      try {
+        const res = await feedApi.getMemberFeed();
+        if (mounted && res.data?.members?.length > 0) {
+          setApiMembers(res.data.members.map((m: any) => ({
+            ...m,
+            photo: typeof m.photo === 'string' ? { uri: m.photo } : m.photo
+          })));
+        }
+      } catch {}
+    }
+    sync();
+    return () => { mounted = false; };
+  }, []);
+
+  const displayMembers = apiMembers.length > 0 ? apiMembers : members;
 
   return (
     <View style={styles.container}>
@@ -43,7 +64,7 @@ export function WhoIsOnVyb() {
 
       {/* Members Feed List */}
       <View style={styles.feedList}>
-        {members.map((m) => (
+        {displayMembers.map((m) => (
           <Pressable
             key={m.id}
             onPress={() => setSelectedMember(m)}

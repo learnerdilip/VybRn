@@ -7,6 +7,7 @@ import { useDemo } from "../../hooks/useDemo";
 import { colors } from "../../theme/colors";
 import { typography } from "../../theme/typography";
 import { layout } from "../../theme/layout";
+import { matchesApi } from '@/services/api';
 
 type FeedbackSheetProps = {
   open: boolean;
@@ -27,6 +28,9 @@ export function FeedbackSheet({ open, onClose, name, matchId }: FeedbackSheetPro
     if (!choice) return;
     if (matchId) {
       addFeedback({ matchId, name, choice, note });
+      try {
+        matchesApi.submitFeedback(matchId, { choice, note }).catch(() => {});
+      } catch (e) {}
     }
     setSent(true);
   };

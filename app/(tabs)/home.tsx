@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,8 @@ import { useIntroductions, introStatusLabel } from '@/hooks/useIntroductions';
 import { useVybUser } from '@/hooks/useVybUser';
 import { matches } from '@/data/matchData';
 import { colors, gradients } from '@/theme/colors';
+import { notificationsApi, ActivityLogItem } from '@/services/api';
+import { authService } from '@/services/authService';
 
 function greeting() {
   const h = new Date().getHours();
@@ -38,6 +40,39 @@ export default function HomeScreen() {
   const user = useVybUser();
   const demo = useDemo();
   const { unlocked } = useIntroductions();
+
+  const [apiActivities, setApiActivities] = useState<ActivityLogItem[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    async function sync() {
+      try {
+        if (!await authService.isAuthenticated()) return;
+        const res = await notificationsApi.getActivityLog();
+        if (mounted && res.data?.activities) {
+          setApiActivities(res.data.activities);
+        }
+      } catch {}
+    }
+    sync();
+    return () => { mounted = false; };
+  }, []);
+
+  const mergedActivities = [
+    ...apiActivities.map((a) => ({
+      id: a.id,
+      title: a.title,
+      detail: a.detail,
+      time: new Date(a.createdAt).getTime(),
+    })),
+    ...demo.state.activity.map((a) => ({
+      id: a.id,
+      title: a.title,
+      detail: a.detail,
+      time: a.at,
+    }))
+  ];
+  const uniqueActivities = Array.from(new Map(mergedActivities.map((item) => [item.id, item])).values()).sort((a, b) => b.time - a.time);
 
   const currentIntro = unlocked[0] ? matches[unlocked[0].id] : null;
   const trialProgress = demo.plan ? 33 : Math.round((demo.day / 7) * 100);
@@ -175,7 +210,7 @@ export default function HomeScreen() {
 
         {/* Activity Feed */}
         <Text style={styles.activityHeading}>Recent activity</Text>
-        {demo.state.activity.length === 0 ? (
+        {uniqueActivities.length === 0 ? (
           <View style={styles.emptyActivity}>
             <Text style={styles.emptyActivityText}>
               Nothing yet. Everything I learn about you will show up here.
@@ -183,7 +218,7 @@ export default function HomeScreen() {
           </View>
         ) : (
           <View style={styles.activityList}>
-            {demo.state.activity.map((item) => (
+            {uniqueActivities.map((item) => (
               <View key={item.id} style={styles.activityItem}>
                 <View style={styles.activityIcon}>
                   <Sparkles size={16} color={colors.violet} />
@@ -191,7 +226,7 @@ export default function HomeScreen() {
                 <View style={styles.activityTextCol}>
                   <Text style={styles.activityItemTitle}>{item.title}</Text>
                   <Text style={styles.activityItemDetail}>{item.detail}</Text>
-                  <Text style={styles.activityItemTime}>{timeAgo(item.at)}</Text>
+                  <Text style={styles.activityItemTime}>{timeAgo(item.time)}</Text>
                 </View>
               </View>
             ))}

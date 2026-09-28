@@ -19,6 +19,7 @@ import { useJourney } from '@/hooks/useJourney';
 import { matches } from '@/data/matchData';
 import { dimensions } from '@/data/journeyData';
 import { colors, gradients } from '@/theme/colors';
+import { matchesApi } from '@/services/api';
 
 export default function MatchDetailScreen() {
   const router = useRouter();
@@ -78,6 +79,9 @@ export default function MatchDetailScreen() {
       'Introduction requested',
       `I'm coordinating a time with ${profile.name.split(' ')[0]}.`
     );
+    try {
+      matchesApi.requestIntroduction(id).catch(() => {});
+    } catch (e) {}
     setRequestedModal(true);
 
     setTimeout(() => {
@@ -97,6 +101,9 @@ export default function MatchDetailScreen() {
       'You passed on an introduction',
       `Noted — I won't bring you profiles like ${profile.name.split(' ')[0]}'s again.`
     );
+    try {
+      matchesApi.passIntroduction(id).catch(() => {});
+    } catch (e) {}
     router.replace('/(tabs)/matches');
   };
 
