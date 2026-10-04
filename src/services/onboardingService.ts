@@ -36,7 +36,8 @@ function ageFromDob(dob?: { d: string; m: string; y: string }): number | null {
   const m = Number(dob?.m) || 1;
   const d = Number(dob?.d) || 1;
   let age = now.getFullYear() - y;
-  const hadBirthday = now.getMonth() + 1 > m || (now.getMonth() + 1 === m && now.getDate() >= d);
+  const hadBirthday =
+    now.getMonth() + 1 > m || (now.getMonth() + 1 === m && now.getDate() >= d);
   if (!hadBirthday) age -= 1;
   return age > 0 && age < 110 ? age : null;
 }
@@ -60,13 +61,19 @@ export function vybUser(data: OnboardingData): VybUser {
 
   const details: { label: string; value: string }[] = [
     { label: "Age", value: age ? String(age) : "Not shared yet" },
-    { label: "Height", value: data.heightCm ? cmToFtIn(data.heightCm) : "5'11\"" },
+    {
+      label: "Height",
+      value: data.heightCm ? cmToFtIn(data.heightCm) : "5'11\"",
+    },
     { label: "City", value: city === "—" ? FALLBACK_USER.city : city },
     { label: "Gender", value: data.gender || "Man" },
     { label: "Religion", value: data.religion || "Hindu" },
     { label: "Mother tongue", value: data.motherTongue || "Hindi" },
     { label: "Education", value: data.education || "Master's" },
-    { label: "Profession", value: profession === "—" ? FALLBACK_USER.profession : profession },
+    {
+      label: "Profession",
+      value: profession === "—" ? FALLBACK_USER.profession : profession,
+    },
     { label: "Income", value: data.income || "₹60L–1Cr" },
     { label: "Family type", value: data.familyType || "Nuclear" },
     { label: "Diet", value: data.diet || "Vegetarian" },
@@ -87,11 +94,13 @@ export function vybUser(data: OnboardingData): VybUser {
   ];
 
   const p = data.partnerPrefs ?? {};
-  const anyOf = (v?: string[]) => (v && v.length ? v.join(", ") : "No preference");
+  const anyOf = (v?: string[]) =>
+    v && v.length ? v.join(", ") : "No preference";
   const lookingFor: { label: string; value: string }[] = [
     {
       label: "Age",
-      value: p.ageMin && p.ageMax ? `${p.ageMin}–${p.ageMax} years` : "27–34 years",
+      value:
+        p.ageMin && p.ageMax ? `${p.ageMin}–${p.ageMax} years` : "27–34 years",
     },
     { label: "Cities", value: anyOf(p.cities) },
     { label: "Moving", value: p.relocate || "Only my city" },
@@ -100,22 +109,28 @@ export function vybUser(data: OnboardingData): VybUser {
     { label: "Religion", value: p.religion || "Same as mine" },
     { label: "Community", value: p.community || "No preference" },
     { label: "Diet", value: p.diet || "No preference" },
-    { label: "Marital status", value: anyOf(p.maritalStatus ?? ["Never married"]) },
+    {
+      label: "Marital status",
+      value: anyOf(p.maritalStatus ?? ["Never married"]),
+    },
     { label: "Children", value: p.children || "Open either way" },
     { label: "Earning", value: p.income || "No preference" },
   ];
 
-  const connected = data.connected ?? (isFallback ? ["instagram", "linkedin"] : []);
-  const accounts = ["instagram", "linkedin", "google", "facebook"].map((id) => ({
-    id,
-    label: accountLabels[id]!,
-    handle: connected.includes(id)
-      ? id === "linkedin"
-        ? name
-        : `@${firstName.toLowerCase()}`
-      : "Not connected",
-    connected: connected.includes(id),
-  }));
+  const connected =
+    data.connected ?? (isFallback ? ["instagram", "linkedin"] : []);
+  const accounts = ["instagram", "linkedin", "google", "facebook"].map(
+    (id) => ({
+      id,
+      label: accountLabels[id]!,
+      handle: connected.includes(id)
+        ? id === "linkedin"
+          ? name
+          : `@${firstName.toLowerCase()}`
+        : "Not connected",
+      connected: connected.includes(id),
+    }),
+  );
 
   return {
     firstName,
@@ -124,7 +139,11 @@ export function vybUser(data: OnboardingData): VybUser {
     age,
     city,
     profession,
-    subtitle: [age ? String(age) : null, city !== "—" ? city : null, profession !== "—" ? profession : null]
+    subtitle: [
+      age ? String(age) : null,
+      city !== "—" ? city : null,
+      profession !== "—" ? profession : null,
+    ]
       .filter(Boolean)
       .join(" · "),
     isFallback,
@@ -170,9 +189,25 @@ class OnboardingService {
     return next;
   }
 
+  /** Persist the current onboarding step so the user can resume after closing the app. */
+  saveStep(step: string): void {
+    appStorage.setItem("vyb-onboarding-step", step);
+  }
+
+  /** Return the last saved step, or null if none. */
+  getSavedStep(): string | null {
+    return appStorage.getItem("vyb-onboarding-step");
+  }
+
+  /** Clear the saved step (called when onboarding completes). */
+  clearSavedStep(): void {
+    appStorage.setItem("vyb-onboarding-step", "");
+  }
+
   resetData(): void {
     this.data = { ...EMPTY };
     appStorage.setItem(KEY, JSON.stringify(EMPTY));
+    this.clearSavedStep();
   }
 
   subscribe(listener: () => void): () => void {

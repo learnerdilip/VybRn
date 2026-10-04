@@ -15,6 +15,7 @@ import { PillButton } from '@/components/shell/PillButton';
 import { useDemo } from '@/hooks/useDemo';
 import { useJourney } from '@/hooks/useJourney';
 import { useOnboarding } from '@/hooks/useOnboarding';
+import { authService } from '@/services/authService';
 import { colors } from '@/theme/colors';
 
 export default function SettingsScreen() {
@@ -175,7 +176,13 @@ export default function SettingsScreen() {
 
         {/* Log Out */}
         <TouchableOpacity
-          onPress={() => router.replace('/')}
+          onPress={async () => {
+            await authService.logout();
+            demo.reset();
+            journey.reset();
+            onboarding.reset();
+            router.replace('/');
+          }}
           style={styles.logoutBtn}
         >
           <Text style={styles.logoutBtnText}>Log out</Text>

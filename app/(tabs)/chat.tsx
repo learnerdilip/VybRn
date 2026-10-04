@@ -18,6 +18,8 @@ import { useJourney } from '@/hooks/useJourney';
 import { useDemo } from '@/hooks/useDemo';
 import { useIntroductions } from '@/hooks/useIntroductions';
 import { matches } from '@/data/matchData';
+import { journeyApi } from '@/services/api';
+import { authService } from '@/services/authService';
 import {
   QUESTIONS_PER_SESSION,
   chapterBridges,
@@ -50,6 +52,7 @@ export default function ChatScreen() {
   const [breakPending, setBreakPending] = useState(false);
   const [onCall, setOnCall] = useState(false);
   const [topicOpen, setTopicOpen] = useState(false);
+  const [serverQuickReplies, setServerQuickReplies] = useState<string[] | undefined>(undefined);
 
   const booted = useRef(false);
   const asking = useRef(false);
@@ -208,32 +211,64 @@ export default function ChatScreen() {
     state.messages.length,
   ]);
 
-  const handleSend = (text: string) => {
+  const handleSend = async (text: string, isTyped = true) => {
     if (!text.trim()) return;
     const userText = text.trim();
 
-    if (!state.started) {
-      push([{ from: 'you', text: userText }]);
-      journey.start();
-      setTyping(true);
-      later(() => {
-        setTyping(false);
-        ask(null, 400);
-      }, 700);
-      return;
-    }
+    // Optimistically show user message
+    push([{ from: 'you', text: userText }]);
+    setServerQuickReplies(undefined);
 
+    if (!state.started) {
+      journey.start();
+    }
     if (breakPending) {
-      push([{ from: 'you', text: userText }]);
       setBreakPending(false);
       journey.resetBreak();
-      ask(lastDim.current, 600);
-      return;
     }
 
+    setTyping(true);
+
+    // 1. Try sending to the backend API (POST /api/v1/journey/chat/message)
+    try {
+      if (await authService.isAuthenticated()) {
+        const res = await journeyApi.sendMessage(userText, isTyped);
+        if (res.data?.message) {
+          setTyping(false);
+          push([
+            {
+              from: 'vyb',
+              text: res.data.message.text,
+              day: res.data.message.day ?? demo.day,
+            },
+          ]);
+
+          if (res.data.message.quickReplies && res.data.message.quickReplies.length > 0) {
+            setServerQuickReplies(res.data.message.quickReplies);
+          }
+
+          if (res.data.unlockedIntroduction) {
+            demo.notify({
+              title: `Introduction ready: ${res.data.unlockedIntroduction.name}`,
+              body: res.data.unlockedIntroduction.message,
+              to: `/match/${res.data.unlockedIntroduction.id}`,
+            });
+          }
+
+          if (currentTurn) {
+            journey.recordAnswer(currentTurn.id, userText, isTyped ? 3 : 1);
+          }
+          journey.setPending('api-turn');
+          return;
+        }
+      }
+    } catch (err) {
+      // Backend unavailable or network error — fall through to local turn engine
+      console.warn('Journey chat API call failed, falling back to local engine:', err);
+    }
+
+    // 2. Local turn engine fallback
     if (!currentTurn) {
-      push([{ from: 'you', text: userText }]);
-      setTyping(true);
       later(() => {
         setTyping(false);
         ask(lastDim.current, 400);
@@ -241,13 +276,11 @@ export default function ChatScreen() {
       return;
     }
 
-    // Answer the current turn
-    push([{ from: 'you', text: userText }]);
+    // Answer the current turn locally
     const turn = currentTurn;
     journey.recordAnswer(turn.id, userText, 3);
     journey.clearPending();
 
-    setTyping(true);
     later(() => {
       setTyping(false);
       const ack = spokenAnswerFor(turn, userText.length);
@@ -262,14 +295,14 @@ export default function ChatScreen() {
   };
 
   const handlePickOption = (option: string) => {
-    handleSend(option);
+    handleSend(option, false);
   };
 
   const options = breakPending
     ? ['Keep going', 'Take a break']
     : !state.started
-    ? ["I'm ready", 'Tell me how you work']
-    : currentTurn?.quickReplies;
+      ? ["I'm ready", 'Tell me how you work']
+      : serverQuickReplies ?? currentTurn?.quickReplies;
 
   return (
     <View style={styles.container}>

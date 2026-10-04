@@ -153,10 +153,10 @@ export function StepContent({ step, data, set, next, jump, router }: StepProps) 
       return <StepPrefIncome prefs={prefs} next={next} />;
 
     case 'connect':
-      return <StepConnect prefs={prefs} next={next} />;
+      return <StepConnect data={data} prefs={prefs} next={next} />;
 
     case 'basicsDone':
-      return <StepBasicsDone next={next} />;
+      return <StepBasicsDone data={data} next={next} />;
 
     case 'photos':
       return <StepPhotos initialPhotos={data.photos} next={next} />;
@@ -171,7 +171,7 @@ export function StepContent({ step, data, set, next, jump, router }: StepProps) 
       return <StepVerifyDone jump={jump} />;
 
     case 'feedIntro':
-      return <StepFeedIntro router={router} />;
+      return <StepFeedIntro data={data} router={router} />;
 
     default:
       return null;

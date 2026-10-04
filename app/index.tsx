@@ -13,6 +13,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { welcomeSlides } from '@/data/matchData';
 import { PillButton } from '@/components/shell/PillButton';
 import { colors, gradients } from '@/theme/colors';
+import { authService } from '@/services/authService';
+import { onboardingService } from '@/services/onboardingService';
 
 const { width } = Dimensions.get('window');
 
@@ -28,7 +30,22 @@ export default function WelcomeScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
+      // Check auth during the splash window — no extra delay for the user
+      try {
+        const authenticated = await authService.isAuthenticated();
+        if (authenticated) {
+          const savedStep = onboardingService.getSavedStep();
+          if (savedStep) {
+            // Mid-onboarding resume: go to onboarding (step is restored by useOnboardingNav)
+            router.replace('/onboarding');
+          } else {
+            // Fully onboarded: skip welcome & go straight to home
+            router.replace('/(tabs)/home');
+          }
+          return;
+        }
+      } catch { /* no token or network issue — show welcome slides */ }
       setShowSplash(false);
     }, 1600);
     return () => clearTimeout(timer);
