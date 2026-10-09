@@ -49,6 +49,7 @@ export default function ChatScreen() {
   const { unlocked } = useIntroductions();
 
   const [typing, setTyping] = useState(false);
+  const [streamingText, setStreamingText] = useState<string | null>(null);
   const [breakPending, setBreakPending] = useState(false);
   const [onCall, setOnCall] = useState(false);
   const [topicOpen, setTopicOpen] = useState(false);
@@ -58,6 +59,38 @@ export default function ChatScreen() {
   const asking = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const lastDim = useRef<string | null>(null);
+  const streamAbortController = useRef<AbortController | null>(null);
+  const targetStreamTextRef = useRef('');
+  const displayedStreamLengthRef = useRef(0);
+  const streamTickerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopStreamTicker = () => {
+    if (streamTickerRef.current) {
+      clearInterval(streamTickerRef.current);
+      streamTickerRef.current = null;
+    }
+  };
+
+  const startStreamTicker = () => {
+    if (streamTickerRef.current) return;
+    streamTickerRef.current = setInterval(() => {
+      const target = targetStreamTextRef.current;
+      const currentLen = displayedStreamLengthRef.current;
+      const diff = target.length - currentLen;
+
+      if (diff > 0) {
+        let step = 1;
+        if (diff > 50) step = 5;
+        else if (diff > 20) step = 3;
+        else if (diff > 8) step = 2;
+        else step = 1;
+
+        const nextLen = Math.min(target.length, currentLen + step);
+        displayedStreamLengthRef.current = nextLen;
+        setStreamingText(target.slice(0, nextLen));
+      }
+    }, 22);
+  };
 
   const later = (fn: () => void, ms: number) => {
     timers.current.push(setTimeout(fn, ms));
@@ -68,6 +101,8 @@ export default function ChatScreen() {
       timers.current.forEach(clearTimeout);
       timers.current = [];
       asking.current = false;
+      streamAbortController.current?.abort();
+      stopStreamTicker();
     };
   }, []);
 
@@ -212,7 +247,7 @@ export default function ChatScreen() {
   ]);
 
   const handleSend = async (text: string, isTyped = true) => {
-    if (!text.trim()) return;
+    if (!text.trim() || typing || streamingText) return;
     const userText = text.trim();
 
     // Optimistically show user message
@@ -228,26 +263,66 @@ export default function ChatScreen() {
     }
 
     setTyping(true);
+    setStreamingText(null);
+    targetStreamTextRef.current = '';
+    displayedStreamLengthRef.current = 0;
+    stopStreamTicker();
 
-    // 1. Try sending to the backend API (POST /api/v1/journey/chat/message)
+    // 1. Try sending to the backend API with streaming enabled (POST /api/v1/journey/chat/message)
     try {
       if (await authService.isAuthenticated()) {
-        const res = await journeyApi.sendMessage(userText, isTyped);
-        if (res.data?.message) {
-          setTyping(false);
+        const controller = new AbortController();
+        streamAbortController.current = controller;
+
+        startStreamTicker();
+
+        const res = await journeyApi.sendMessageStream(
+          userText,
+          (chunk) => {
+            targetStreamTextRef.current += chunk;
+            setTyping(false);
+          },
+          isTyped,
+          controller.signal,
+        );
+
+        streamAbortController.current = null;
+
+        const finalText = res.data?.message?.text || targetStreamTextRef.current;
+        targetStreamTextRef.current = finalText;
+
+        // Drain any remaining characters smoothly
+        await new Promise<void>((resolveDrain) => {
+          const checkDrain = setInterval(() => {
+            if (displayedStreamLengthRef.current >= targetStreamTextRef.current.length) {
+              clearInterval(checkDrain);
+              resolveDrain();
+            }
+          }, 25);
+          setTimeout(() => {
+            clearInterval(checkDrain);
+            resolveDrain();
+          }, 450);
+        });
+
+        stopStreamTicker();
+        setStreamingText(null);
+        setTyping(false);
+
+        if (finalText) {
           push([
             {
               from: 'vyb',
-              text: res.data.message.text,
-              day: res.data.message.day ?? demo.day,
+              text: finalText,
+              day: res.data?.message?.day ?? demo.day,
             },
           ]);
 
-          if (res.data.message.quickReplies && res.data.message.quickReplies.length > 0) {
+          if (res.data?.message?.quickReplies && res.data.message.quickReplies.length > 0) {
             setServerQuickReplies(res.data.message.quickReplies);
           }
 
-          if (res.data.unlockedIntroduction) {
+          if (res.data?.unlockedIntroduction) {
             demo.notify({
               title: `Introduction ready: ${res.data.unlockedIntroduction.name}`,
               body: res.data.unlockedIntroduction.message,
@@ -263,6 +338,9 @@ export default function ChatScreen() {
         }
       }
     } catch (err) {
+      stopStreamTicker();
+      streamAbortController.current = null;
+      setStreamingText(null);
       // Backend unavailable or network error — fall through to local turn engine
       console.warn('Journey chat API call failed, falling back to local engine:', err);
     }
@@ -329,12 +407,17 @@ export default function ChatScreen() {
       <ChapterStrip />
 
       <View style={styles.chatArea}>
-        <ChatTranscript messages={state.messages} isTyping={typing} />
+        <ChatTranscript
+          messages={state.messages}
+          isTyping={typing}
+          streamingText={streamingText}
+        />
 
         <ChatComposer
           options={options}
           onSend={handleSend}
           onPickOption={handlePickOption}
+          disabled={typing || !!streamingText}
           placeholder={breakPending ? 'Keep talking or pause?' : 'Message Vyb...'}
         />
       </View>

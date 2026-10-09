@@ -25,13 +25,13 @@ export default function PricingScreen() {
     async function sync() {
       try {
         const res = await plansApi.getPlans();
-        if (mounted && res.data?.plans?.length > 0) {
+        if (mounted && (res.data?.plans?.length ?? 0) > 0) {
           setDisplayPlans(res.data.plans as any);
           if (res.data.guarantee) {
             setDisplayGuarantee(res.data.guarantee);
           }
         }
-      } catch {}
+      } catch { }
     }
     sync();
     return () => { mounted = false; };

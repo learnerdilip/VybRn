@@ -6,7 +6,7 @@ import {
   TraitsResponseData,
   InsightsResponseData,
   SelectTopicResponseData,
-} from '../services/api';
+} from "../services/api";
 
 export async function fetchJourneyState(): Promise<JourneyStateResponseData> {
   const res = await journeyApi.getState();
@@ -20,9 +20,24 @@ export async function fetchChatMessages(): Promise<ChatMessagesResponseData> {
 
 export async function sendChatMessage(
   text: string,
-  isTyped = true
+  isTyped = true,
 ): Promise<SendChatMessageResponseData> {
   const res = await journeyApi.sendMessage(text, isTyped);
+  return res.data;
+}
+
+export async function sendChatMessageStream(
+  text: string,
+  onChunk: (chunk: string) => void,
+  isTyped = true,
+  signal?: AbortSignal,
+): Promise<SendChatMessageResponseData> {
+  const res = await journeyApi.sendMessageStream(
+    text,
+    onChunk,
+    isTyped,
+    signal,
+  );
   return res.data;
 }
 
@@ -36,7 +51,9 @@ export async function fetchInsights(): Promise<InsightsResponseData> {
   return res.data;
 }
 
-export async function selectTopic(dimensionId: string): Promise<SelectTopicResponseData> {
+export async function selectTopic(
+  dimensionId: string,
+): Promise<SelectTopicResponseData> {
   const res = await journeyApi.selectTopic(dimensionId);
   return res.data;
 }

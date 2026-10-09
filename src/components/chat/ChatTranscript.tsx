@@ -9,6 +9,7 @@ type ChatTranscriptProps = {
   messages: ChatMsg[];
   typing?: boolean;
   isTyping?: boolean;
+  streamingText?: string | null;
 };
 
 function TypingIndicator() {
@@ -59,17 +60,22 @@ function TypingIndicator() {
   );
 }
 
-export function ChatTranscript({ messages, typing, isTyping }: ChatTranscriptProps) {
-  const showTyping = typing ?? isTyping ?? false;
+export function ChatTranscript({
+  messages,
+  typing,
+  isTyping,
+  streamingText,
+}: ChatTranscriptProps) {
+  const showTyping = (typing ?? isTyping ?? false) && !streamingText;
   const scrollRef = useRef<ScrollView>(null);
   let shownDay: number | undefined;
 
   useEffect(() => {
     const timeout = setTimeout(() => {
       scrollRef.current?.scrollToEnd({ animated: true });
-    }, 100);
+    }, 60);
     return () => clearTimeout(timeout);
-  }, [messages, typing]);
+  }, [messages, typing, isTyping, streamingText]);
 
   return (
     <ScrollView
@@ -104,6 +110,17 @@ export function ChatTranscript({ messages, typing, isTyping }: ChatTranscriptPro
           </View>
         );
       })}
+
+      {streamingText ? (
+        <View style={styles.messageGroup}>
+          <View style={[styles.bubble, styles.vybBubble]}>
+            <Text style={[styles.messageText, styles.vybText]}>
+              {streamingText}
+              <Text style={styles.cursor}>▊</Text>
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       {showTyping ? <TypingIndicator /> : null}
     </ScrollView>
@@ -190,5 +207,9 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     backgroundColor: colors.violet,
+  },
+  cursor: {
+    color: colors.coral,
+    fontSize: typography.sizes.sm,
   },
 });

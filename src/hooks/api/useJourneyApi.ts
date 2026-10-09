@@ -1,14 +1,15 @@
-import { useCallback, useState } from 'react';
-import { useQuery, QueryResult } from '@/lib/useQuery';
-import { getStoredTokens } from '@/services/apiClient';
+import { useCallback, useState } from "react";
+import { useQuery, QueryResult } from "@/lib/useQuery";
+import { getStoredTokens } from "@/services/apiClient";
 import {
   fetchJourneyState,
   fetchChatMessages,
   sendChatMessage as repoSendMessage,
+  sendChatMessageStream as repoSendMessageStream,
   fetchTraits,
   fetchInsights,
   selectTopic as repoSelectTopic,
-} from '@/repositories/journeyRepository';
+} from "@/repositories/journeyRepository";
 import type {
   JourneyStateResponseData,
   ChatMessagesResponseData,
@@ -16,7 +17,7 @@ import type {
   TraitsResponseData,
   InsightsResponseData,
   SelectTopicResponseData,
-} from '@/services/api';
+} from "@/services/api";
 
 export function useJourneyState(): QueryResult<JourneyStateResponseData> {
   return useQuery(async () => {
@@ -36,43 +37,65 @@ export function useChatMessages(): QueryResult<ChatMessagesResponseData> {
 
 export function useSendMessage() {
   const [loading, setLoading] = useState(false);
+  const [streamingText, setStreamingText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const send = useCallback(async (
-    text: string,
-    isTyped = true
-  ): Promise<SendChatMessageResponseData | null> => {
-    setLoading(true);
-    setError(null);
-    try {
-      return await repoSendMessage(text, isTyped);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Send failed');
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const send = useCallback(
+    async (
+      text: string,
+      isTyped = true,
+      onChunk?: (chunk: string) => void,
+      signal?: AbortSignal,
+    ): Promise<SendChatMessageResponseData | null> => {
+      setLoading(true);
+      setStreamingText(null);
+      setError(null);
+      try {
+        if (onChunk) {
+          return await repoSendMessageStream(
+            text,
+            (chunk) => {
+              setStreamingText((prev) => (prev ?? "") + chunk);
+              onChunk(chunk);
+            },
+            isTyped,
+            signal,
+          );
+        }
+        return await repoSendMessage(text, isTyped);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Send failed");
+        return null;
+      } finally {
+        setLoading(false);
+        setStreamingText(null);
+      }
+    },
+    [],
+  );
 
-  return { send, loading, error };
+  return { send, loading, streamingText, error };
 }
 
 export function useSelectTopic() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const select = useCallback(async (dimensionId: string): Promise<SelectTopicResponseData | null> => {
-    setLoading(true);
-    setError(null);
-    try {
-      return await repoSelectTopic(dimensionId);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Select failed');
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const select = useCallback(
+    async (dimensionId: string): Promise<SelectTopicResponseData | null> => {
+      setLoading(true);
+      setError(null);
+      try {
+        return await repoSelectTopic(dimensionId);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Select failed");
+        return null;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   return { select, loading, error };
 }

@@ -1,0 +1,2419 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Vyb Backend API",
+    "description": "Production Backend API, Database, and LangGraph Conversational Service for Vyb",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/auth/phone/send-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Send OTP code via SMS",
+        "operationId": "send_phone_otp_api_v1_auth_phone_send_otp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SendOtpResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/phone/verify-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify OTP code and authenticate user",
+        "operationId": "verify_phone_otp_api_v1_auth_phone_verify_otp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AuthTokenData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh-token": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Refresh expired JWT access token",
+        "operationId": "refresh_access_token_api_v1_auth_refresh_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_RefreshTokenResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "tags": ["Users"],
+        "summary": "Get authenticated user's complete profile",
+        "operationId": "get_my_profile_api_v1_users_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_UserProfileResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update authenticated user's personal details",
+        "operationId": "update_my_profile_api_v1_users_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_UserProfileResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/me/preferences": {
+      "patch": {
+        "tags": ["Users"],
+        "summary": "Update partner preferences and must-haves",
+        "operationId": "update_partner_preferences_api_v1_users_me_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_UserProfileResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/me/photos/upload-url": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Generate pre-signed S3 upload URL for photos",
+        "operationId": "generate_photo_upload_url_api_v1_users_me_photos_upload_url_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoUploadUrlRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PhotoUploadUrlResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/users/me/verification/verify-face": {
+      "post": {
+        "tags": ["Users"],
+        "summary": "Submit KYC selfie photo for blue badge verification",
+        "operationId": "verify_face_api_v1_users_me_verification_verify_face_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FaceVerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_FaceVerifyResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/journey/state": {
+      "get": {
+        "tags": ["Conversational Journey"],
+        "summary": "Get conversational progress, metrics, and active question",
+        "operationId": "get_journey_state_api_v1_journey_state_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_JourneyStateResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/journey/messages": {
+      "get": {
+        "tags": ["Conversational Journey"],
+        "summary": "Fetch conversational message history with quick-replies",
+        "operationId": "get_chat_messages_api_v1_journey_messages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ChatMessagesResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/journey/chat/message": {
+      "post": {
+        "tags": ["Conversational Journey"],
+        "summary": "Execute LangGraph chat turn (supports JSON and SSE streaming)",
+        "operationId": "send_chat_message_api_v1_journey_chat_message_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendChatMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SendChatMessageResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/journey/traits": {
+      "get": {
+        "tags": ["Conversational Journey"],
+        "summary": "Fetch structured psychological and relational traits extracted by Vyb",
+        "operationId": "get_extracted_traits_api_v1_journey_traits_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_TraitsResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/journey/insights": {
+      "get": {
+        "tags": ["Conversational Journey"],
+        "summary": "Fetch qualitative 'What Vyb Understands About You' summaries across 10 areas",
+        "operationId": "get_dimension_insights_api_v1_journey_insights_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_InsightsResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/journey/topic/select": {
+      "post": {
+        "tags": ["Conversational Journey"],
+        "summary": "Steer conversational focus to a specific relationship dimension",
+        "operationId": "select_dimension_topic_api_v1_journey_topic_select_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelectTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SelectTopicResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/plans": {
+      "get": {
+        "tags": ["Subscriptions & Payments"],
+        "summary": "Get membership plans and guarantee details",
+        "operationId": "get_plans_api_v1_plans_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SubscriptionPlansResponseData_"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/subscriptions/create-checkout-session": {
+      "post": {
+        "tags": ["Subscriptions & Payments"],
+        "summary": "Create Stripe Checkout Session for subscription purchase or trial conversion",
+        "operationId": "create_checkout_session_api_v1_subscriptions_create_checkout_session_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCheckoutSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_CreateCheckoutSessionResponseData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/subscriptions/webhook": {
+      "post": {
+        "tags": ["Subscriptions & Payments"],
+        "summary": "Stripe payment webhook event receiver",
+        "operationId": "stripe_webhook_api_v1_subscriptions_webhook_post",
+        "parameters": [
+          {
+            "name": "Stripe-Signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "title": "Stripe-Signature"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": ["Notifications & Activity"],
+        "summary": "Get user notifications and unread count",
+        "operationId": "get_notifications_api_v1_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NotificationsResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/mark-all-read": {
+      "post": {
+        "tags": ["Notifications & Activity"],
+        "summary": "Mark all user notifications as read",
+        "operationId": "mark_all_notifications_read_api_v1_notifications_mark_all_read_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_MessageData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/activity": {
+      "get": {
+        "tags": ["Notifications & Activity"],
+        "summary": "Get recent activity log events for home feed",
+        "operationId": "get_activity_log_api_v1_activity_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ActivityLogsResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Service health check",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActiveTurn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "dim": {
+            "type": "string",
+            "title": "Dim"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "quickReplies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quickreplies",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": ["id", "dim", "question"],
+        "title": "ActiveTurn"
+      },
+      "ActivityLogItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": ["id", "title", "detail", "createdAt"],
+        "title": "ActivityLogItem"
+      },
+      "ActivityLogsResponseData": {
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityLogItem"
+            },
+            "type": "array",
+            "title": "Activities",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ActivityLogsResponseData"
+      },
+      "ApiResponse_ActivityLogsResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ActivityLogsResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[ActivityLogsResponseData]"
+      },
+      "ApiResponse_AuthTokenData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuthTokenData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[AuthTokenData]"
+      },
+      "ApiResponse_ChatMessagesResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ChatMessagesResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[ChatMessagesResponseData]"
+      },
+      "ApiResponse_CreateCheckoutSessionResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/CreateCheckoutSessionResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[CreateCheckoutSessionResponseData]"
+      },
+      "ApiResponse_FaceVerifyResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/FaceVerifyResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[FaceVerifyResponseData]"
+      },
+      "ApiResponse_InsightsResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/InsightsResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[InsightsResponseData]"
+      },
+      "ApiResponse_JourneyStateResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/JourneyStateResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[JourneyStateResponseData]"
+      },
+      "ApiResponse_MessageData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/MessageData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[MessageData]"
+      },
+      "ApiResponse_NotificationsResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/NotificationsResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[NotificationsResponseData]"
+      },
+      "ApiResponse_PhotoUploadUrlResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/PhotoUploadUrlResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[PhotoUploadUrlResponseData]"
+      },
+      "ApiResponse_RefreshTokenResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/RefreshTokenResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[RefreshTokenResponseData]"
+      },
+      "ApiResponse_SelectTopicResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/SelectTopicResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[SelectTopicResponseData]"
+      },
+      "ApiResponse_SendChatMessageResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/SendChatMessageResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[SendChatMessageResponseData]"
+      },
+      "ApiResponse_SendOtpResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/SendOtpResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[SendOtpResponseData]"
+      },
+      "ApiResponse_SubscriptionPlansResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/SubscriptionPlansResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[SubscriptionPlansResponseData]"
+      },
+      "ApiResponse_TraitsResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/TraitsResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[TraitsResponseData]"
+      },
+      "ApiResponse_UserProfileResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserProfileResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[UserProfileResponseData]"
+      },
+      "AuthTokenData": {
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "title": "Accesstoken"
+          },
+          "refreshToken": {
+            "type": "string",
+            "title": "Refreshtoken"
+          },
+          "isNewUser": {
+            "type": "boolean",
+            "title": "Isnewuser"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          }
+        },
+        "type": "object",
+        "required": ["accessToken", "refreshToken", "isNewUser", "user"],
+        "title": "AuthTokenData"
+      },
+      "ChatMessageItem": {
+        "properties": {
+          "from": {
+            "type": "string",
+            "title": "From"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "day": {
+            "type": "integer",
+            "title": "Day",
+            "default": 1
+          },
+          "quickReplies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quickreplies",
+            "default": []
+          },
+          "dimensionTag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimensiontag"
+          }
+        },
+        "type": "object",
+        "required": ["from", "text"],
+        "title": "ChatMessageItem"
+      },
+      "ChatMessagesResponseData": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageItem"
+            },
+            "type": "array",
+            "title": "Messages",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ChatMessagesResponseData"
+      },
+      "ChatTurnStats": {
+        "properties": {
+          "built": {
+            "type": "integer",
+            "title": "Built"
+          },
+          "confidence": {
+            "type": "integer",
+            "title": "Confidence"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": ["built", "confidence", "answered", "minutes"],
+        "title": "ChatTurnStats"
+      },
+      "ConnectedAccountItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          }
+        },
+        "type": "object",
+        "required": ["id", "label", "handle", "connected"],
+        "title": "ConnectedAccountItem"
+      },
+      "CreateCheckoutSessionRequest": {
+        "properties": {
+          "planId": {
+            "type": "string",
+            "title": "Planid"
+          },
+          "successUrl": {
+            "type": "string",
+            "title": "Successurl",
+            "default": "https://vybmatch.ai/success"
+          },
+          "cancelUrl": {
+            "type": "string",
+            "title": "Cancelurl",
+            "default": "https://vybmatch.ai/cancel"
+          }
+        },
+        "type": "object",
+        "required": ["planId"],
+        "title": "CreateCheckoutSessionRequest"
+      },
+      "CreateCheckoutSessionResponseData": {
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "title": "Sessionid"
+          },
+          "checkoutUrl": {
+            "type": "string",
+            "title": "Checkouturl"
+          }
+        },
+        "type": "object",
+        "required": ["sessionId", "checkoutUrl"],
+        "title": "CreateCheckoutSessionResponseData"
+      },
+      "DimensionCoverageItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "chapter": {
+            "type": "string",
+            "title": "Chapter"
+          },
+          "short": {
+            "type": "string",
+            "title": "Short"
+          },
+          "coverage": {
+            "type": "integer",
+            "title": "Coverage"
+          }
+        },
+        "type": "object",
+        "required": ["id", "chapter", "short", "coverage"],
+        "title": "DimensionCoverageItem"
+      },
+      "DimensionInsightItem": {
+        "properties": {
+          "dim": {
+            "type": "string",
+            "title": "Dim"
+          },
+          "chapter": {
+            "type": "string",
+            "title": "Chapter"
+          },
+          "short": {
+            "type": "string",
+            "title": "Short"
+          },
+          "coverage": {
+            "type": "integer",
+            "title": "Coverage"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "keyMarkers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keymarkers",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": ["dim", "chapter", "short", "coverage", "summary"],
+        "title": "DimensionInsightItem"
+      },
+      "FaceVerifyRequest": {
+        "properties": {
+          "photoUrl": {
+            "type": "string",
+            "title": "Photourl"
+          }
+        },
+        "type": "object",
+        "required": ["photoUrl"],
+        "title": "FaceVerifyRequest"
+      },
+      "FaceVerifyResponseData": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": true
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "default": 98.4
+          }
+        },
+        "type": "object",
+        "title": "FaceVerifyResponseData"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InsightsResponseData": {
+        "properties": {
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionInsightItem"
+            },
+            "type": "array",
+            "title": "Insights",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "InsightsResponseData"
+      },
+      "JourneyStateResponseData": {
+        "properties": {
+          "stats": {
+            "$ref": "#/components/schemas/JourneyStats"
+          },
+          "activeTurn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ActiveTurn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sinceBreak": {
+            "type": "integer",
+            "title": "Sincebreak",
+            "default": 0
+          },
+          "isPaused": {
+            "type": "boolean",
+            "title": "Ispaused",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["stats"],
+        "title": "JourneyStateResponseData"
+      },
+      "JourneyStats": {
+        "properties": {
+          "built": {
+            "type": "integer",
+            "title": "Built"
+          },
+          "confidence": {
+            "type": "integer",
+            "title": "Confidence"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "default": false
+          },
+          "nextTopics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nexttopics",
+            "default": []
+          },
+          "perDimension": {
+            "items": {
+              "$ref": "#/components/schemas/DimensionCoverageItem"
+            },
+            "type": "array",
+            "title": "Perdimension",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": ["built", "confidence", "answered", "minutes"],
+        "title": "JourneyStats"
+      },
+      "MessageData": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["message"],
+        "title": "MessageData"
+      },
+      "NotificationItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "deepLink": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deeplink"
+          },
+          "isRead": {
+            "type": "boolean",
+            "title": "Isread",
+            "default": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": ["id", "title", "body", "createdAt"],
+        "title": "NotificationItem"
+      },
+      "NotificationsResponseData": {
+        "properties": {
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationItem"
+            },
+            "type": "array",
+            "title": "Notifications",
+            "default": []
+          },
+          "unreadCount": {
+            "type": "integer",
+            "title": "Unreadcount",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "NotificationsResponseData"
+      },
+      "PhotoUploadUrlRequest": {
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "title": "Contenttype",
+            "default": "image/jpeg"
+          },
+          "fileName": {
+            "type": "string",
+            "title": "Filename",
+            "default": "photo.jpg"
+          }
+        },
+        "type": "object",
+        "title": "PhotoUploadUrlRequest"
+      },
+      "PhotoUploadUrlResponseData": {
+        "properties": {
+          "uploadUrl": {
+            "type": "string",
+            "title": "Uploadurl"
+          },
+          "fileUrl": {
+            "type": "string",
+            "title": "Fileurl"
+          }
+        },
+        "type": "object",
+        "required": ["uploadUrl", "fileUrl"],
+        "title": "PhotoUploadUrlResponseData"
+      },
+      "ProfileDetailItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": ["label", "value"],
+        "title": "ProfileDetailItem"
+      },
+      "RefreshTokenRequest": {
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "title": "Refreshtoken"
+          }
+        },
+        "type": "object",
+        "required": ["refreshToken"],
+        "title": "RefreshTokenRequest"
+      },
+      "RefreshTokenResponseData": {
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "title": "Accesstoken"
+          },
+          "tokenType": {
+            "type": "string",
+            "title": "Tokentype",
+            "default": "bearer"
+          }
+        },
+        "type": "object",
+        "required": ["accessToken"],
+        "title": "RefreshTokenResponseData"
+      },
+      "SelectTopicRequest": {
+        "properties": {
+          "dimensionId": {
+            "type": "string",
+            "title": "Dimensionid"
+          }
+        },
+        "type": "object",
+        "required": ["dimensionId"],
+        "title": "SelectTopicRequest"
+      },
+      "SelectTopicResponseData": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "activeTurn": {
+            "$ref": "#/components/schemas/ActiveTurn"
+          }
+        },
+        "type": "object",
+        "required": ["message", "activeTurn"],
+        "title": "SelectTopicResponseData"
+      },
+      "SendChatMessageRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "isTyped": {
+            "type": "boolean",
+            "title": "Istyped",
+            "default": true
+          },
+          "stream": {
+            "type": "boolean",
+            "title": "Stream",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["text"],
+        "title": "SendChatMessageRequest"
+      },
+      "SendChatMessageResponseData": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessageItem"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ChatTurnStats"
+          },
+          "unlockedIntroduction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnlockedIntroAlert"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "newTraitsExtracted": {
+            "items": {
+              "$ref": "#/components/schemas/TraitExtractedSummary"
+            },
+            "type": "array",
+            "title": "Newtraitsextracted",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": ["message", "stats"],
+        "title": "SendChatMessageResponseData"
+      },
+      "SendOtpRequest": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "title": "Phone",
+            "description": "E.164 formatted phone number, e.g. +919876543210"
+          }
+        },
+        "type": "object",
+        "required": ["phone"],
+        "title": "SendOtpRequest"
+      },
+      "SendOtpResponseData": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": "OTP sent successfully"
+          },
+          "retryAfterSeconds": {
+            "type": "integer",
+            "title": "Retryafterseconds",
+            "default": 30
+          }
+        },
+        "type": "object",
+        "title": "SendOtpResponseData"
+      },
+      "SubscriptionPlanItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "priceInr": {
+            "type": "integer",
+            "title": "Priceinr"
+          },
+          "priceDisplay": {
+            "type": "string",
+            "title": "Pricedisplay"
+          },
+          "duration": {
+            "type": "string",
+            "title": "Duration"
+          },
+          "blurb": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blurb"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Features",
+            "default": []
+          },
+          "guaranteed": {
+            "type": "boolean",
+            "title": "Guaranteed",
+            "default": false
+          },
+          "highlighted": {
+            "type": "boolean",
+            "title": "Highlighted",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": ["id", "name", "priceInr", "priceDisplay", "duration"],
+        "title": "SubscriptionPlanItem"
+      },
+      "SubscriptionPlansResponseData": {
+        "properties": {
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionPlanItem"
+            },
+            "type": "array",
+            "title": "Plans",
+            "default": []
+          },
+          "guarantee": {
+            "type": "string",
+            "title": "Guarantee",
+            "default": "100% money-back guarantee if you don't find a meaningful match within your trial."
+          }
+        },
+        "type": "object",
+        "title": "SubscriptionPlansResponseData"
+      },
+      "TraitDetailItem": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "traitKey": {
+            "type": "string",
+            "title": "Traitkey"
+          },
+          "traitLabel": {
+            "type": "string",
+            "title": "Traitlabel"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "evidenceQuote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidencequote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "traitKey",
+          "traitLabel",
+          "score",
+          "confidence",
+          "summary"
+        ],
+        "title": "TraitDetailItem"
+      },
+      "TraitExtractedSummary": {
+        "properties": {
+          "traitKey": {
+            "type": "string",
+            "title": "Traitkey"
+          },
+          "traitLabel": {
+            "type": "string",
+            "title": "Traitlabel"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": ["traitKey", "traitLabel", "category", "score"],
+        "title": "TraitExtractedSummary"
+      },
+      "TraitsResponseData": {
+        "properties": {
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/TraitDetailItem"
+            },
+            "type": "array",
+            "title": "Traits",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "TraitsResponseData"
+      },
+      "UnlockedIntroAlert": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": ["id", "name", "message"],
+        "title": "UnlockedIntroAlert"
+      },
+      "UpdatePreferencesRequest": {
+        "properties": {
+          "ageMin": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agemin"
+          },
+          "ageMax": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agemax"
+          },
+          "cities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cities"
+          },
+          "relocate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relocate"
+          },
+          "education": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education"
+          },
+          "career": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career"
+          },
+          "religion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Religion"
+          },
+          "community": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community"
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet"
+          },
+          "maritalStatus": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maritalstatus"
+          },
+          "children": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Children"
+          },
+          "income": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income"
+          }
+        },
+        "type": "object",
+        "title": "UpdatePreferencesRequest"
+      },
+      "UpdateProfileRequest": {
+        "properties": {
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstname"
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastname"
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gender"
+          },
+          "dob": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dob"
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heightcm"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "religion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Religion"
+          },
+          "casteImportance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Casteimportance"
+          },
+          "community": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community"
+          },
+          "horoscopeImportance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horoscopeimportance"
+          },
+          "birthTime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthtime"
+          },
+          "birthPlace": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthplace"
+          },
+          "rashi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rashi"
+          },
+          "nakshatra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nakshatra"
+          },
+          "manglik": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manglik"
+          },
+          "motherTongue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mothertongue"
+          },
+          "education": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Education"
+          },
+          "profession": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profession"
+          },
+          "income": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income"
+          },
+          "familyType": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Familytype"
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diet"
+          },
+          "priorities": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priorities"
+          }
+        },
+        "type": "object",
+        "title": "UpdateProfileRequest"
+      },
+      "UserProfileResponseData": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Firstname"
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastname"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "initials": {
+            "type": "string",
+            "title": "Initials",
+            "default": ""
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "profession": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profession"
+          },
+          "subtitle": {
+            "type": "string",
+            "title": "Subtitle",
+            "default": ""
+          },
+          "isFallback": {
+            "type": "boolean",
+            "title": "Isfallback",
+            "default": false
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": false
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileDetailItem"
+            },
+            "type": "array",
+            "title": "Details",
+            "default": []
+          },
+          "lookingFor": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileDetailItem"
+            },
+            "type": "array",
+            "title": "Lookingfor",
+            "default": []
+          },
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectedAccountItem"
+            },
+            "type": "array",
+            "title": "Accounts",
+            "default": []
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photos",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": ["id"],
+        "title": "UserProfileResponseData"
+      },
+      "UserSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "authMethod": {
+            "type": "string",
+            "title": "Authmethod"
+          },
+          "isVerified": {
+            "type": "boolean",
+            "title": "Isverified"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "trialDay": {
+            "type": "integer",
+            "title": "Trialday"
+          }
+        },
+        "type": "object",
+        "required": ["id", "authMethod", "isVerified", "status", "trialDay"],
+        "title": "UserSummary"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": ["loc", "msg", "type"],
+        "title": "ValidationError"
+      },
+      "VerifyOtpRequest": {
+        "properties": {
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "otp": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 4,
+            "title": "Otp"
+          }
+        },
+        "type": "object",
+        "required": ["phone", "otp"],
+        "title": "VerifyOtpRequest"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
