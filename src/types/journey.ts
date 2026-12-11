@@ -22,7 +22,12 @@ export type Signal = {
   weight: number;
 };
 
-export type TurnStyle = "hot-take" | "rapid-fire" | "projective" | "situation" | "direct";
+export type TurnStyle =
+  | "hot-take"
+  | "rapid-fire"
+  | "projective"
+  | "situation"
+  | "direct";
 
 export type JourneyTurn = {
   id: string;
@@ -58,6 +63,8 @@ export type JourneyState = {
   pendingId: string | null;
   followUpIndex: number;
   started: boolean;
+  lastSessionAt?: number;
+  lastSessionDay?: number;
 };
 
 export type DimensionCoverage = {

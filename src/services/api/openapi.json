@@ -123,6 +123,86 @@
         }
       }
     },
+    "/api/v1/auth/google": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Authenticate with Google Sign-In",
+        "description": "Verify a Google `id_token` obtained from the mobile client (expo-auth-session or react-native-google-signin) and return Vyb JWT credentials. A new account is automatically provisioned on first login.",
+        "operationId": "google_login_api_v1_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AuthTokenData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/instagram": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Authenticate with Instagram Sign-In",
+        "description": "Verify an Instagram ``access_token`` obtained from the mobile client (react-native-fbsdk-next / expo-auth-session) and return Vyb JWT credentials. Token is validated server-side via Facebook's debug_token API. A new account is automatically provisioned on first login. Note: Instagram does not expose the user's email address.",
+        "operationId": "instagram_login_api_v1_auth_instagram_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstagramLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AuthTokenData_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/me": {
       "get": {
         "tags": ["Users"],
@@ -348,7 +428,7 @@
     "/api/v1/journey/messages": {
       "get": {
         "tags": ["Conversational Journey"],
-        "summary": "Fetch conversational message history with quick-replies",
+        "summary": "Fetch conversational message history with quick-replies (read-only)",
         "operationId": "get_chat_messages_api_v1_journey_messages_get",
         "responses": {
           "200": {
@@ -357,6 +437,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_ChatMessagesResponseData_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/journey/chat/start": {
+      "post": {
+        "tags": ["Conversational Journey"],
+        "summary": "Start a new chat session with a personalized LLM-generated Vyb greeting",
+        "operationId": "start_chat_session_api_v1_journey_chat_start_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_StartChatResponseData_"
                 }
               }
             }
@@ -449,50 +553,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_InsightsResponseData_"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/journey/topic/select": {
-      "post": {
-        "tags": ["Conversational Journey"],
-        "summary": "Steer conversational focus to a specific relationship dimension",
-        "operationId": "select_dimension_topic_api_v1_journey_topic_select_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SelectTopicRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_SelectTopicResponseData_"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -678,6 +738,163 @@
         ]
       }
     },
+    "/api/v1/social-scrapes": {
+      "post": {
+        "tags": ["Social Scrapes"],
+        "summary": "Enqueue a social media scrape job",
+        "description": "Submit a scrape request for an Instagram or LinkedIn profile. The job runs asynchronously in the background. Poll `GET /social-scrapes/{id}` to check progress and retrieve results.",
+        "operationId": "trigger_scrape_api_v1_social_scrapes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriggerScrapeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ScrapeJobResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Social Scrapes"],
+        "summary": "List all scrape jobs for the current user",
+        "description": "Return all scrape records for the authenticated user, newest first.",
+        "operationId": "list_scrapes_api_v1_social_scrapes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SocialPlatformEnum"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by platform: instagram | linkedin",
+              "title": "Platform"
+            },
+            "description": "Filter by platform: instagram | linkedin"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_List_ScrapeJobResponse__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/social-scrapes/{scrape_id}": {
+      "get": {
+        "tags": ["Social Scrapes"],
+        "summary": "Get a single scrape record including scraped data",
+        "description": "Return the full scrape record, including the ``scraped_data`` JSON blob\nonce the job has completed.",
+        "operationId": "get_scrape_api_v1_social_scrapes__scrape_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scrape_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Scrape Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ScrapeDetailResponse_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": ["System"],
@@ -723,7 +940,8 @@
         },
         "type": "object",
         "required": ["id", "dim", "question"],
-        "title": "ActiveTurn"
+        "title": "ActiveTurn",
+        "description": "Currently pending interview question and suggested quick replies."
       },
       "ActivityLogItem": {
         "properties": {
@@ -869,6 +1087,25 @@
         "required": ["data"],
         "title": "ApiResponse[JourneyStateResponseData]"
       },
+      "ApiResponse_List_ScrapeJobResponse__": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ScrapeJobResponse"
+            },
+            "type": "array",
+            "title": "Data"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[List[ScrapeJobResponse]]"
+      },
       "ApiResponse_MessageData_": {
         "properties": {
           "success": {
@@ -929,7 +1166,7 @@
         "required": ["data"],
         "title": "ApiResponse[RefreshTokenResponseData]"
       },
-      "ApiResponse_SelectTopicResponseData_": {
+      "ApiResponse_ScrapeDetailResponse_": {
         "properties": {
           "success": {
             "type": "boolean",
@@ -937,12 +1174,27 @@
             "default": true
           },
           "data": {
-            "$ref": "#/components/schemas/SelectTopicResponseData"
+            "$ref": "#/components/schemas/ScrapeDetailResponse"
           }
         },
         "type": "object",
         "required": ["data"],
-        "title": "ApiResponse[SelectTopicResponseData]"
+        "title": "ApiResponse[ScrapeDetailResponse]"
+      },
+      "ApiResponse_ScrapeJobResponse_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/ScrapeJobResponse"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[ScrapeJobResponse]"
       },
       "ApiResponse_SendChatMessageResponseData_": {
         "properties": {
@@ -973,6 +1225,21 @@
         "type": "object",
         "required": ["data"],
         "title": "ApiResponse[SendOtpResponseData]"
+      },
+      "ApiResponse_StartChatResponseData_": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success",
+            "default": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/StartChatResponseData"
+          }
+        },
+        "type": "object",
+        "required": ["data"],
+        "title": "ApiResponse[StartChatResponseData]"
       },
       "ApiResponse_SubscriptionPlansResponseData_": {
         "properties": {
@@ -1074,11 +1341,46 @@
               }
             ],
             "title": "Dimensiontag"
+          },
+          "signalId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signalid"
+          },
+          "extractedSignalObject": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extractedsignalobject"
+          },
+          "confidenceLevel": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidencelevel"
           }
         },
         "type": "object",
         "required": ["from", "text"],
-        "title": "ChatMessageItem"
+        "title": "ChatMessageItem",
+        "description": "Single message entry in conversational history or turn response."
       },
       "ChatMessagesResponseData": {
         "properties": {
@@ -1092,7 +1394,8 @@
           }
         },
         "type": "object",
-        "title": "ChatMessagesResponseData"
+        "title": "ChatMessagesResponseData",
+        "description": "Response payload for GET /api/v1/journey/messages."
       },
       "ChatTurnStats": {
         "properties": {
@@ -1115,7 +1418,8 @@
         },
         "type": "object",
         "required": ["built", "confidence", "answered", "minutes"],
-        "title": "ChatTurnStats"
+        "title": "ChatTurnStats",
+        "description": "Updated progress stats returned after each chat turn."
       },
       "ConnectedAccountItem": {
         "properties": {
@@ -1197,7 +1501,8 @@
         },
         "type": "object",
         "required": ["id", "chapter", "short", "coverage"],
-        "title": "DimensionCoverageItem"
+        "title": "DimensionCoverageItem",
+        "description": "Per-dimension interview coverage summary."
       },
       "DimensionInsightItem": {
         "properties": {
@@ -1232,7 +1537,8 @@
         },
         "type": "object",
         "required": ["dim", "chapter", "short", "coverage", "summary"],
-        "title": "DimensionInsightItem"
+        "title": "DimensionInsightItem",
+        "description": "Qualitative narrative summary for a single dimension."
       },
       "FaceVerifyRequest": {
         "properties": {
@@ -1261,6 +1567,18 @@
         "type": "object",
         "title": "FaceVerifyResponseData"
       },
+      "GoogleLoginRequest": {
+        "properties": {
+          "idToken": {
+            "type": "string",
+            "title": "Idtoken"
+          }
+        },
+        "type": "object",
+        "required": ["idToken"],
+        "title": "GoogleLoginRequest",
+        "description": "Payload sent by the mobile client after Google Sign-In.\n\nThe ``id_token`` is the raw JWT returned by Google's SDK (e.g.,\nexpo-auth-session / react-native-google-signin).  The backend verifies\nit against Google's tokeninfo endpoint and provisions/authenticates the\nuser transparently."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1286,7 +1604,73 @@
           }
         },
         "type": "object",
-        "title": "InsightsResponseData"
+        "title": "InsightsResponseData",
+        "description": "Response payload for GET /api/v1/journey/insights."
+      },
+      "InstagramLoginRequest": {
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "title": "Accesstoken"
+          }
+        },
+        "type": "object",
+        "required": ["accessToken"],
+        "title": "InstagramLoginRequest",
+        "description": "Payload sent by the mobile client after Instagram (Facebook) Sign-In.\n\nThe ``access_token`` is the short-lived user token returned by the\nInstagram Basic Display SDK (react-native-fbsdk-next / expo-auth-session).\nThe backend verifies it via Facebook's ``debug_token`` API and fetches\nthe Instagram user profile from the Graph API.\n\nNote: Instagram Basic Display does **not** expose the user's email address."
+      },
+      "InterviewTurnRecord": {
+        "properties": {
+          "userId": {
+            "type": "string",
+            "title": "Userid"
+          },
+          "conversationId": {
+            "type": "string",
+            "title": "Conversationid"
+          },
+          "turnId": {
+            "type": "string",
+            "title": "Turnid"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "signalIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Signalids",
+            "default": []
+          },
+          "followUpToTurnId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Followuptoturnid"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "userId",
+          "conversationId",
+          "turnId",
+          "question",
+          "answer"
+        ],
+        "title": "InterviewTurnRecord",
+        "description": "Canonical structured Q&A turn payload generated for each interview turn."
       },
       "JourneyStateResponseData": {
         "properties": {
@@ -1316,7 +1700,8 @@
         },
         "type": "object",
         "required": ["stats"],
-        "title": "JourneyStateResponseData"
+        "title": "JourneyStateResponseData",
+        "description": "Response payload for GET /api/v1/journey/state."
       },
       "JourneyStats": {
         "properties": {
@@ -1360,7 +1745,8 @@
         },
         "type": "object",
         "required": ["built", "confidence", "answered", "minutes"],
-        "title": "JourneyStats"
+        "title": "JourneyStats",
+        "description": "Aggregate conversational progress statistics."
       },
       "MessageData": {
         "properties": {
@@ -1506,30 +1892,142 @@
         "required": ["accessToken"],
         "title": "RefreshTokenResponseData"
       },
-      "SelectTopicRequest": {
+      "ScrapeDetailResponse": {
         "properties": {
-          "dimensionId": {
+          "id": {
             "type": "string",
-            "title": "Dimensionid"
-          }
-        },
-        "type": "object",
-        "required": ["dimensionId"],
-        "title": "SelectTopicRequest"
-      },
-      "SelectTopicResponseData": {
-        "properties": {
-          "message": {
-            "type": "string",
-            "title": "Message"
+            "format": "uuid",
+            "title": "Id"
           },
-          "activeTurn": {
-            "$ref": "#/components/schemas/ActiveTurn"
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatformEnum"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScrapeStatusEnum"
+          },
+          "scrapedData": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scrapeddata"
+          },
+          "errorMessage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errormessage"
+          },
+          "celeryTaskId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Celerytaskid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
           }
         },
         "type": "object",
-        "required": ["message", "activeTurn"],
-        "title": "SelectTopicResponseData"
+        "required": [
+          "id",
+          "userId",
+          "platform",
+          "handle",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "ScrapeDetailResponse",
+        "description": "Full scrape record including the scraped data payload."
+      },
+      "ScrapeJobResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Userid"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatformEnum"
+          },
+          "handle": {
+            "type": "string",
+            "title": "Handle"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ScrapeStatusEnum"
+          },
+          "celeryTaskId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Celerytaskid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "userId",
+          "platform",
+          "handle",
+          "status",
+          "createdAt"
+        ],
+        "title": "ScrapeJobResponse",
+        "description": "Immediate response after a scrape job is enqueued."
+      },
+      "ScrapeStatusEnum": {
+        "type": "string",
+        "enum": ["pending", "running", "completed", "failed", "invalid_handle"],
+        "title": "ScrapeStatusEnum",
+        "description": "Lifecycle state of a scrape job."
       },
       "SendChatMessageRequest": {
         "properties": {
@@ -1550,7 +2048,8 @@
         },
         "type": "object",
         "required": ["text"],
-        "title": "SendChatMessageRequest"
+        "title": "SendChatMessageRequest",
+        "description": "Request payload for POST /api/v1/journey/chat/message."
       },
       "SendChatMessageResponseData": {
         "properties": {
@@ -1577,11 +2076,83 @@
             "type": "array",
             "title": "Newtraitsextracted",
             "default": []
+          },
+          "signalId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signalid"
+          },
+          "extractedSignalObject": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extractedsignalobject"
+          },
+          "confidenceLevel": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidencelevel"
+          },
+          "interviewTurn": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterviewTurnRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answerStatus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answerstatus"
+          },
+          "isFollowUp": {
+            "type": "boolean",
+            "title": "Isfollowup",
+            "default": false
+          },
+          "nextSignalId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextsignalid"
           }
         },
         "type": "object",
         "required": ["message", "stats"],
-        "title": "SendChatMessageResponseData"
+        "title": "SendChatMessageResponseData",
+        "description": "Response payload for POST /api/v1/journey/chat/message."
       },
       "SendOtpRequest": {
         "properties": {
@@ -1610,6 +2181,36 @@
         },
         "type": "object",
         "title": "SendOtpResponseData"
+      },
+      "SocialPlatformEnum": {
+        "type": "string",
+        "enum": ["instagram", "linkedin"],
+        "title": "SocialPlatformEnum",
+        "description": "Supported social media platforms for scraping."
+      },
+      "StartChatResponseData": {
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessageItem"
+          },
+          "conversationId": {
+            "type": "string",
+            "title": "Conversationid"
+          },
+          "turnId": {
+            "type": "string",
+            "title": "Turnid"
+          },
+          "isNewSession": {
+            "type": "boolean",
+            "title": "Isnewsession",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": ["message", "conversationId", "turnId"],
+        "title": "StartChatResponseData",
+        "description": "Response payload for POST /api/v1/journey/chat/start."
       },
       "SubscriptionPlanItem": {
         "properties": {
@@ -1733,7 +2334,8 @@
           "confidence",
           "summary"
         ],
-        "title": "TraitDetailItem"
+        "title": "TraitDetailItem",
+        "description": "Detailed psychological or relational trait entry."
       },
       "TraitExtractedSummary": {
         "properties": {
@@ -1756,7 +2358,8 @@
         },
         "type": "object",
         "required": ["traitKey", "traitLabel", "category", "score"],
-        "title": "TraitExtractedSummary"
+        "title": "TraitExtractedSummary",
+        "description": "Brief summary of an extracted relational trait."
       },
       "TraitsResponseData": {
         "properties": {
@@ -1770,7 +2373,41 @@
           }
         },
         "type": "object",
-        "title": "TraitsResponseData"
+        "title": "TraitsResponseData",
+        "description": "Response payload for GET /api/v1/journey/traits."
+      },
+      "TriggerScrapeRequest": {
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatformEnum"
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handle"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": ["platform"],
+        "title": "TriggerScrapeRequest",
+        "description": "Request body for POST /social-scrapes.\n\nProvide *either* ``handle`` (a username / URL slug) *or* ``email``\n(we attempt to look up the profile by email where the platform supports it).\nAt least one of the two must be supplied."
       },
       "UnlockedIntroAlert": {
         "properties": {
@@ -1789,7 +2426,8 @@
         },
         "type": "object",
         "required": ["id", "name", "message"],
-        "title": "UnlockedIntroAlert"
+        "title": "UnlockedIntroAlert",
+        "description": "Placeholder unlocked introduction alert schema."
       },
       "UpdatePreferencesRequest": {
         "properties": {

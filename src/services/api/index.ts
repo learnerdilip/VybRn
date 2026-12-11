@@ -77,6 +77,14 @@ export type RefreshTokenResponseData = {
   tokenType?: string;
 };
 
+export type GoogleLoginRequest = {
+  idToken: string;
+};
+
+export type InstagramLoginRequest = {
+  accessToken: string;
+};
+
 // ---------------------------------------------------------------------------
 // Users & Profile Schemas
 // ---------------------------------------------------------------------------
@@ -211,10 +219,30 @@ export type ChatMessageItem = {
   day?: number;
   quickReplies?: string[];
   dimensionTag?: string | null;
+  signalId?: string | null;
+  extractedSignalObject?: Record<string, unknown> | null;
+  confidenceLevel?: number | null;
 };
 
 export type ChatMessagesResponseData = {
   messages?: ChatMessageItem[];
+};
+
+export type StartChatResponseData = {
+  message: ChatMessageItem;
+  conversationId: string;
+  turnId: string;
+  isNewSession?: boolean;
+};
+
+export type InterviewTurnRecord = {
+  userId: string;
+  conversationId: string;
+  turnId: string;
+  question: string;
+  signalIds?: string[];
+  followUpToTurnId?: string | null;
+  answer: string;
 };
 
 export type ChatTurnStats = {
@@ -248,6 +276,13 @@ export type SendChatMessageResponseData = {
   stats: ChatTurnStats;
   unlockedIntroduction?: UnlockedIntroAlert | null;
   newTraitsExtracted?: TraitExtractedSummary[];
+  signalId?: string | null;
+  extractedSignalObject?: Record<string, unknown> | null;
+  confidenceLevel?: number | null;
+  interviewTurn?: InterviewTurnRecord | null;
+  answerStatus?: string | null;
+  isFollowUp?: boolean;
+  nextSignalId?: string | null;
 };
 
 export type DimensionInsightItem = {
@@ -277,13 +312,46 @@ export type TraitsResponseData = {
   traits?: TraitDetailItem[];
 };
 
-export type SelectTopicRequest = {
-  dimensionId: string;
+// ---------------------------------------------------------------------------
+// Social Scrapes Schemas
+// ---------------------------------------------------------------------------
+
+export type SocialPlatformEnum = "instagram" | "linkedin";
+
+export type ScrapeStatusEnum =
+  | "pending"
+  | "running"
+  | "completed"
+  | "failed"
+  | "invalid_handle";
+
+export type TriggerScrapeRequest = {
+  platform: SocialPlatformEnum;
+  handle?: string | null;
+  email?: string | null;
 };
 
-export type SelectTopicResponseData = {
-  message: string;
-  activeTurn: ActiveTurn;
+export type ScrapeJobResponse = {
+  id: string;
+  userId: string;
+  platform: SocialPlatformEnum;
+  handle: string;
+  status: ScrapeStatusEnum;
+  celeryTaskId?: string | null;
+  createdAt: string;
+};
+
+export type ScrapeDetailResponse = {
+  id: string;
+  userId: string;
+  platform: SocialPlatformEnum;
+  handle: string;
+  status: ScrapeStatusEnum;
+  scrapedData?: Record<string, unknown> | null;
+  errorMessage?: string | null;
+  celeryTaskId?: string | null;
+  createdAt: string;
+  updatedAt: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -466,6 +534,30 @@ export const authApi = {
       body: data,
     });
   },
+
+  /**
+   * Authenticate with Google Sign-In.
+   * POST /api/v1/auth/google
+   */
+  googleLogin(data: GoogleLoginRequest): Promise<ApiResponse<AuthTokenData>> {
+    return apiRequest("/api/v1/auth/google", {
+      method: "POST",
+      body: data,
+    });
+  },
+
+  /**
+   * Authenticate with Instagram Sign-In.
+   * POST /api/v1/auth/instagram
+   */
+  instagramLogin(
+    data: InstagramLoginRequest,
+  ): Promise<ApiResponse<AuthTokenData>> {
+    return apiRequest("/api/v1/auth/instagram", {
+      method: "POST",
+      body: data,
+    });
+  },
 };
 
 // — Users —
@@ -546,11 +638,22 @@ export const journeyApi = {
   },
 
   /**
-   * Fetch conversational message history with quick-replies.
+   * Fetch conversational message history with quick-replies (read-only).
    * GET /api/v1/journey/messages
    */
   getMessages(): Promise<ApiResponse<ChatMessagesResponseData>> {
     return apiRequest("/api/v1/journey/messages", { auth: true });
+  },
+
+  /**
+   * Start a new chat session with a personalized LLM-generated Vyb greeting.
+   * POST /api/v1/journey/chat/start
+   */
+  startChat(): Promise<ApiResponse<StartChatResponseData>> {
+    return apiRequest("/api/v1/journey/chat/start", {
+      method: "POST",
+      auth: true,
+    });
   },
 
   /**
@@ -626,19 +729,46 @@ export const journeyApi = {
   getInsights(): Promise<ApiResponse<InsightsResponseData>> {
     return apiRequest("/api/v1/journey/insights", { auth: true });
   },
+};
 
+// — Social Scrapes —
+
+export const socialScrapesApi = {
   /**
-   * Steer conversational focus to a specific relationship dimension.
-   * POST /api/v1/journey/topic/select
+   * Enqueue a social media scrape job.
+   * POST /api/v1/social-scrapes
    */
-  selectTopic(
-    dimensionId: string,
-  ): Promise<ApiResponse<SelectTopicResponseData>> {
-    return apiRequest("/api/v1/journey/topic/select", {
+  triggerScrape(
+    data: TriggerScrapeRequest,
+  ): Promise<ApiResponse<ScrapeJobResponse>> {
+    return apiRequest("/api/v1/social-scrapes", {
       method: "POST",
-      body: { dimensionId } satisfies SelectTopicRequest,
+      body: data,
       auth: true,
     });
+  },
+
+  /**
+   * List all scrape jobs for the current user.
+   * GET /api/v1/social-scrapes
+   */
+  listScrapes(params?: {
+    platform?: SocialPlatformEnum;
+    limit?: number;
+  }): Promise<ApiResponse<ScrapeJobResponse[]>> {
+    const query = new URLSearchParams();
+    if (params?.platform) query.set("platform", params.platform);
+    if (params?.limit !== undefined) query.set("limit", String(params.limit));
+    const suffix = query.toString() ? `?${query.toString()}` : "";
+    return apiRequest(`/api/v1/social-scrapes${suffix}`, { auth: true });
+  },
+
+  /**
+   * Get a single scrape record including scraped data.
+   * GET /api/v1/social-scrapes/{scrape_id}
+   */
+  getScrape(scrapeId: string): Promise<ApiResponse<ScrapeDetailResponse>> {
+    return apiRequest(`/api/v1/social-scrapes/${scrapeId}`, { auth: true });
   },
 };
 

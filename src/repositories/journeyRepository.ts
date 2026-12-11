@@ -2,10 +2,10 @@ import {
   journeyApi,
   JourneyStateResponseData,
   ChatMessagesResponseData,
+  StartChatResponseData,
   SendChatMessageResponseData,
   TraitsResponseData,
   InsightsResponseData,
-  SelectTopicResponseData,
 } from "../services/api";
 
 export async function fetchJourneyState(): Promise<JourneyStateResponseData> {
@@ -15,6 +15,11 @@ export async function fetchJourneyState(): Promise<JourneyStateResponseData> {
 
 export async function fetchChatMessages(): Promise<ChatMessagesResponseData> {
   const res = await journeyApi.getMessages();
+  return res.data;
+}
+
+export async function startChatSession(): Promise<StartChatResponseData> {
+  const res = await journeyApi.startChat();
   return res.data;
 }
 
@@ -48,12 +53,5 @@ export async function fetchTraits(): Promise<TraitsResponseData> {
 
 export async function fetchInsights(): Promise<InsightsResponseData> {
   const res = await journeyApi.getInsights();
-  return res.data;
-}
-
-export async function selectTopic(
-  dimensionId: string,
-): Promise<SelectTopicResponseData> {
-  const res = await journeyApi.selectTopic(dimensionId);
   return res.data;
 }

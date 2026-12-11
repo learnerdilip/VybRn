@@ -9,10 +9,11 @@ type ChatTranscriptProps = {
   messages: ChatMsg[];
   typing?: boolean;
   isTyping?: boolean;
+  typingLabel?: string;
   streamingText?: string | null;
 };
 
-function TypingIndicator() {
+function TypingIndicator({ label = "Vyb is typing…" }: { label?: string }) {
   const dot1 = useRef(new Animated.Value(0)).current;
   const dot2 = useRef(new Animated.Value(0)).current;
   const dot3 = useRef(new Animated.Value(0)).current;
@@ -53,9 +54,12 @@ function TypingIndicator() {
 
   return (
     <View style={styles.typingContainer}>
-      <Animated.View style={[styles.typingDot, { transform: [{ translateY: dot1 }] }]} />
-      <Animated.View style={[styles.typingDot, { transform: [{ translateY: dot2 }] }]} />
-      <Animated.View style={[styles.typingDot, { transform: [{ translateY: dot3 }] }]} />
+      <View style={styles.typingDots}>
+        <Animated.View style={[styles.typingDot, { transform: [{ translateY: dot1 }] }]} />
+        <Animated.View style={[styles.typingDot, { transform: [{ translateY: dot2 }] }]} />
+        <Animated.View style={[styles.typingDot, { transform: [{ translateY: dot3 }] }]} />
+      </View>
+      {label ? <Text style={styles.typingLabel}>{label}</Text> : null}
     </View>
   );
 }
@@ -64,6 +68,7 @@ export function ChatTranscript({
   messages,
   typing,
   isTyping,
+  typingLabel,
   streamingText,
 }: ChatTranscriptProps) {
   const showTyping = (typing ?? isTyping ?? false) && !streamingText;
@@ -122,7 +127,7 @@ export function ChatTranscript({
         </View>
       ) : null}
 
-      {showTyping ? <TypingIndicator /> : null}
+      {showTyping ? <TypingIndicator label={typingLabel} /> : null}
     </ScrollView>
   );
 }
@@ -196,17 +201,27 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderBottomLeftRadius: 4,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 12,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
     marginVertical: 4,
+  },
+  typingDots: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
   },
   typingDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: colors.violet,
+  },
+  typingLabel: {
+    fontSize: typography.sizes.sm,
+    fontWeight: typography.weights.medium,
+    color: colors.mutedForeground,
   },
   cursor: {
     color: colors.coral,

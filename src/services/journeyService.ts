@@ -52,7 +52,10 @@ export function computeStats(answers: Record<string, Answer>): JourneyStats {
   const perDimension = dimensions.map((d) => {
     const ds = signals.filter((s) => s.dim === d.id);
     const w = ds.reduce((sum, x) => sum + x.weight, 0);
-    const got = ds.reduce((sum, x) => sum + Math.min(perSignal[x.id] ?? 0, 1) * x.weight, 0);
+    const got = ds.reduce(
+      (sum, x) => sum + Math.min(perSignal[x.id] ?? 0, 1) * x.weight,
+      0,
+    );
     return {
       id: d.id,
       chapter: d.chapter,
@@ -93,7 +96,10 @@ class JourneyService {
       try {
         const saved = JSON.parse(raw) as Partial<JourneyState>;
         this.state = { ...EMPTY, ...saved };
-        if (Object.keys(this.state.answers).length > 0 || this.state.messages.length > 0) {
+        if (
+          Object.keys(this.state.answers).length > 0 ||
+          this.state.messages.length > 0
+        ) {
           this.state.started = true;
         }
       } catch {
@@ -175,6 +181,16 @@ class JourneyService {
     this.commit({ ...s, messages: merged });
   }
 
+  setMessages(msgs: ChatMsg[]): void {
+    const s = this.getState();
+    const trimmed = msgs.slice(-120);
+    this.commit({
+      ...s,
+      messages: trimmed,
+      started: trimmed.length > 0 || Object.keys(s.answers).length > 0,
+    });
+  }
+
   setPending(id: string | null): void {
     const s = this.getState();
     this.commit({ ...s, pendingId: id });
@@ -199,13 +215,24 @@ class JourneyService {
     this.commit({ ...s, paused: false, sinceBreak: 0 });
   }
 
+  touchSession(day?: number): void {
+    const s = this.getState();
+    this.commit({
+      ...s,
+      lastSessionAt: Date.now(),
+      ...(day !== undefined ? { lastSessionDay: day } : {}),
+    });
+  }
+
   reset(): void {
     this.commit({ ...EMPTY });
   }
 
   jumpTo(fraction: number): void {
     const s = this.getState();
-    const target = Math.round(journeyTurns.length * Math.min(1, Math.max(0, fraction)));
+    const target = Math.round(
+      journeyTurns.length * Math.min(1, Math.max(0, fraction)),
+    );
     const answers: Record<string, Answer> = {};
 
     signupTurns.forEach((t) => {

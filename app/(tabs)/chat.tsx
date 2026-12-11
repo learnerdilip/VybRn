@@ -1,12 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
-  Alert,
+  AppState,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Phone, Compass } from 'lucide-react-native';
 import { TopBar } from '@/components/shell/TopBar';
 import { ChatTranscript } from '@/components/chat/ChatTranscript';
@@ -16,37 +15,39 @@ import { TopicSheet } from '@/components/chat/TopicSheet';
 import { ChapterStrip } from '@/components/profile/VybMeter';
 import { useJourney } from '@/hooks/useJourney';
 import { useDemo } from '@/hooks/useDemo';
-import { useIntroductions } from '@/hooks/useIntroductions';
-import { matches } from '@/data/matchData';
-import { journeyApi } from '@/services/api';
+import { journeyApi, ChatMessageItem } from '@/services/api';
+import { journeyService } from '@/services/journeyService';
 import { authService } from '@/services/authService';
 import {
   QUESTIONS_PER_SESSION,
   chapterBridges,
-  dimensions,
   followUpTurns,
-  introMessages,
   journeyTurns,
-  sessionBreakLines,
-  welcomeBackLines,
   spokenAnswerFor,
 } from '@/data/journeyData';
-import { DimensionId, JourneyTurn, ChatMessage } from '@/types/journey';
+import { DimensionId, ChatMessage } from '@/types/journey';
 import { colors } from '@/theme/colors';
 
 const allTurns = [...journeyTurns, ...followUpTurns];
 const findTurn = (id: string | null) => allTurns.find((t) => t.id === id) ?? null;
-const pick = <T,>(arr: T[], n: number): T => arr[n % arr.length]!;
+const RETURNING_SESSION_THRESHOLD_MS = 30 * 60 * 1000;
+
+const mapServerMessage = (
+  m: ChatMessageItem,
+  fallbackDay?: number,
+): ChatMessage => ({
+  from: m.from === 'you' || m.from === 'user' ? 'you' : 'vyb',
+  text: m.text,
+  day: m.day ?? fallbackDay,
+});
 
 export default function ChatScreen() {
-  const router = useRouter();
   const searchParams = useLocalSearchParams<{ topic?: string }>();
   const topic = searchParams.topic as DimensionId | undefined;
 
   const journey = useJourney();
-  const { state, stats, hydrated } = journey;
+  const { state, hydrated } = journey;
   const demo = useDemo();
-  const { unlocked } = useIntroductions();
 
   const [typing, setTyping] = useState(false);
   const [streamingText, setStreamingText] = useState<string | null>(null);
@@ -55,8 +56,12 @@ export default function ChatScreen() {
   const [topicOpen, setTopicOpen] = useState(false);
   const [serverQuickReplies, setServerQuickReplies] = useState<string[] | undefined>(undefined);
 
-  const booted = useRef(false);
   const asking = useRef(false);
+  const isMountedRef = useRef(true);
+  const sendingRef = useRef(false);
+  const loadingMessagesRef = useRef(false);
+  const startingSessionRef = useRef(false);
+  const interactionSeqRef = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const lastDim = useRef<string | null>(null);
   const streamAbortController = useRef<AbortController | null>(null);
@@ -97,7 +102,9 @@ export default function ChatScreen() {
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       timers.current.forEach(clearTimeout);
       timers.current = [];
       asking.current = false;
@@ -110,25 +117,6 @@ export default function ChatScreen() {
 
   const push = (msgs: ChatMessage[]) => {
     journey.pushMessages(msgs.map((m) => ({ ...m, day: demo.day })));
-  };
-
-  const nudge = (): string | null => {
-    const fresh = unlocked.find((i) => i.status === 'new');
-    if (fresh && demo.markNudged(`intro-${fresh.id}`)) {
-      const m = matches[fresh.id];
-      return `While we were talking I found someone. ${m?.name ?? 'Your introduction'} is waiting in Matches, with the full compatibility breakdown.`;
-    }
-    const fb = demo.state.feedback[0];
-    if (fb && demo.markNudged(`feedback-${fb.at}`)) {
-      return `Thank you for telling me about ${fb.name}. I've adjusted what I look for — a few more answers and my next shortlist will be sharper.`;
-    }
-    if (demo.day >= 6 && !demo.plan && demo.markNudged(`trial-${demo.day}`)) {
-      return `We're on day ${demo.day} of your seven. I'd like to keep looking for you after this — have a look at the plans when you're ready.`;
-    }
-    if (demo.day > 1 && demo.markNudged(`day-${demo.day}`)) {
-      return `Day ${demo.day}. I kept looking overnight — let's carry on where we stopped.`;
-    }
-    return null;
   };
 
   const ask = (previousDim: string | null, delay = 900) => {
@@ -176,7 +164,6 @@ export default function ChatScreen() {
   // Topic parameter
   useEffect(() => {
     if (!hydrated || !topic) return;
-    booted.current = true;
     if (state.paused) journey.resume();
     if (!state.started) journey.start();
     setBreakPending(false);
@@ -185,70 +172,126 @@ export default function ChatScreen() {
     askDim(topic, 600);
   }, [hydrated, topic]);
 
-  // Main self-healing turn loop
-  useEffect(() => {
+  // Fetch conversation history on open, and start a new/returning session when needed
+  const syncAndStartSession = useCallback(async () => {
     if (!hydrated || topic) return;
-    if (typing || breakPending || asking.current || state.pendingId) return;
+    if (
+      sendingRef.current ||
+      startingSessionRef.current ||
+      loadingMessagesRef.current
+    ) {
+      return;
+    }
 
-    const answered = Object.values(state.answers);
-    const prevDim = answered.length ? answered[answered.length - 1]!.dim : null;
-    if (!lastDim.current) lastDim.current = prevDim;
+    const seq = interactionSeqRef.current;
+    loadingMessagesRef.current = true;
+    let showedTyping = false;
 
-    if (!state.started) {
-      if (state.messages.length === 0) {
-        booted.current = true;
-        push(introMessages.map((text) => ({ from: 'vyb' as const, text })));
+    try {
+      if (!(await authService.isAuthenticated())) return;
+
+      // 1. On chat screen open, call GET /api/v1/journey/messages (read-only)
+      const res = await journeyApi.getMessages();
+      if (!isMountedRef.current || interactionSeqRef.current !== seq) return;
+
+      const serverMessages = Array.isArray(res.data?.messages)
+        ? res.data.messages
+        : [];
+      const mapped = serverMessages.map((m) => mapServerMessage(m));
+      journey.setMessages(mapped);
+
+      const lastMsg = serverMessages[serverMessages.length - 1];
+      const replies = lastMsg?.quickReplies;
+      setServerQuickReplies(replies && replies.length > 0 ? replies : undefined);
+
+      if (mapped.length > 0) {
+        journey.setPending('api-turn');
       }
-      return;
-    }
 
-    if (state.messages.length === 0) {
-      booted.current = true;
-      push([
-        {
-          from: 'vyb',
-          text: stats.answered
-            ? 'Last time you gave me the foundations. Now I want the detail — the more we talk, the more certain I get about who fits you.'
-            : "I'm Vyb. Every conversation we have makes me more certain about who fits you. Let's begin.",
-        },
-      ]);
-      const opener = nudge();
-      if (opener) push([{ from: 'vyb', text: opener }]);
-      ask(null, 700);
-      return;
-    }
+      // 2. If data.messages.length === 0 (or when opening a returning session),
+      // show "Vyb is typing…" and call POST /api/v1/journey/chat/start, then append data.message.
+      const currentState = journeyService.getState();
+      const isNewDay =
+        currentState.lastSessionDay !== undefined &&
+        demo.day > currentState.lastSessionDay;
+      const isStaleSession =
+        currentState.lastSessionAt === undefined ||
+        Date.now() - currentState.lastSessionAt >= RETURNING_SESSION_THRESHOLD_MS;
+      const isReturningSession =
+        serverMessages.length > 0 &&
+        (currentState.paused || isNewDay || isStaleSession);
 
-    if (state.paused) {
-      journey.resume();
-      const back = nudge();
-      push([{ from: 'vyb', text: back ?? pick(welcomeBackLines, stats.answered) }]);
-      ask(lastDim.current, 900);
-      return;
-    }
+      if (serverMessages.length === 0 || isReturningSession) {
+        if (currentState.paused) {
+          journey.resume();
+        }
 
-    if (state.sinceBreak >= QUESTIONS_PER_SESSION && booted.current) {
-      setBreakPending(true);
-      return;
-    }
+        startingSessionRef.current = true;
+        showedTyping = true;
+        setTyping(true);
 
-    booted.current = true;
-    const line = nudge();
-    if (line) push([{ from: 'vyb', text: line }]);
-    ask(lastDim.current ?? prevDim, 500);
+        const startRes = await journeyApi.startChat();
+        if (!isMountedRef.current || interactionSeqRef.current !== seq) return;
+
+        const startMessage = startRes.data?.message;
+        if (startMessage?.text) {
+          journey.pushMessages([mapServerMessage(startMessage, demo.day)]);
+
+          const startReplies = startMessage.quickReplies;
+          setServerQuickReplies(
+            startReplies && startReplies.length > 0 ? startReplies : undefined,
+          );
+          journey.setPending('api-turn');
+        }
+
+        journey.touchSession(demo.day);
+      } else {
+        journey.touchSession(demo.day);
+      }
+    } catch (err) {
+      console.warn('Failed to fetch or start journey chat session:', err);
+    } finally {
+      loadingMessagesRef.current = false;
+      startingSessionRef.current = false;
+      if (isMountedRef.current && showedTyping && !sendingRef.current) {
+        setTyping(false);
+      }
+    }
   }, [
     hydrated,
     topic,
-    typing,
-    breakPending,
-    state.pendingId,
-    state.paused,
-    state.started,
-    state.messages.length,
+    demo.day,
+    journey.setMessages,
+    journey.pushMessages,
+    journey.setPending,
+    journey.resume,
+    journey.touchSession,
   ]);
+
+  useFocusEffect(
+    useCallback(() => {
+      syncAndStartSession();
+
+      let appState = AppState.currentState;
+      const subscription = AppState.addEventListener('change', (nextState) => {
+        if (appState.match(/inactive|background/) && nextState === 'active') {
+          syncAndStartSession();
+        }
+        appState = nextState;
+      });
+
+      return () => {
+        subscription.remove();
+      };
+    }, [syncAndStartSession]),
+  );
 
   const handleSend = async (text: string, isTyped = true) => {
     if (!text.trim() || typing || streamingText) return;
     const userText = text.trim();
+    interactionSeqRef.current += 1;
+    sendingRef.current = true;
+    journey.touchSession(demo.day);
 
     // Optimistically show user message
     push([{ from: 'you', text: userText }]);
@@ -334,6 +377,8 @@ export default function ChatScreen() {
             journey.recordAnswer(currentTurn.id, userText, isTyped ? 3 : 1);
           }
           journey.setPending('api-turn');
+          journey.touchSession(demo.day);
+          sendingRef.current = false;
           return;
         }
       }
@@ -343,6 +388,8 @@ export default function ChatScreen() {
       setStreamingText(null);
       // Backend unavailable or network error — fall through to local turn engine
       console.warn('Journey chat API call failed, falling back to local engine:', err);
+    } finally {
+      sendingRef.current = false;
     }
 
     // 2. Local turn engine fallback
@@ -378,9 +425,7 @@ export default function ChatScreen() {
 
   const options = breakPending
     ? ['Keep going', 'Take a break']
-    : !state.started
-      ? ["I'm ready", 'Tell me how you work']
-      : serverQuickReplies ?? currentTurn?.quickReplies;
+    : serverQuickReplies ?? currentTurn?.quickReplies;
 
   return (
     <View style={styles.container}>
@@ -410,6 +455,7 @@ export default function ChatScreen() {
         <ChatTranscript
           messages={state.messages}
           isTyping={typing}
+          typingLabel="Vyb is typing…"
           streamingText={streamingText}
         />
 

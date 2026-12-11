@@ -4,19 +4,19 @@ import { getStoredTokens } from "@/services/apiClient";
 import {
   fetchJourneyState,
   fetchChatMessages,
+  startChatSession as repoStartChatSession,
   sendChatMessage as repoSendMessage,
   sendChatMessageStream as repoSendMessageStream,
   fetchTraits,
   fetchInsights,
-  selectTopic as repoSelectTopic,
 } from "@/repositories/journeyRepository";
 import type {
   JourneyStateResponseData,
   ChatMessagesResponseData,
+  StartChatResponseData,
   SendChatMessageResponseData,
   TraitsResponseData,
   InsightsResponseData,
-  SelectTopicResponseData,
 } from "@/services/api";
 
 export function useJourneyState(): QueryResult<JourneyStateResponseData> {
@@ -77,27 +77,25 @@ export function useSendMessage() {
   return { send, loading, streamingText, error };
 }
 
-export function useSelectTopic() {
+export function useStartChat() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const select = useCallback(
-    async (dimensionId: string): Promise<SelectTopicResponseData | null> => {
+  const startChat =
+    useCallback(async (): Promise<StartChatResponseData | null> => {
       setLoading(true);
       setError(null);
       try {
-        return await repoSelectTopic(dimensionId);
+        return await repoStartChatSession();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Select failed");
+        setError(e instanceof Error ? e.message : "Start chat failed");
         return null;
       } finally {
         setLoading(false);
       }
-    },
-    [],
-  );
+    }, []);
 
-  return { select, loading, error };
+  return { startChat, loading, error };
 }
 
 export function useTraits(): QueryResult<TraitsResponseData> {
