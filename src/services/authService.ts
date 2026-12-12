@@ -1,8 +1,9 @@
 /**
- * Authentication service — phone OTP flow + token management.
+ * Authentication service — phone OTP + Google Sign-In + token management.
  * Mirrors the backend endpoints in OpenAPI 3.1.0:
  *   POST /api/v1/auth/phone/send-otp
  *   POST /api/v1/auth/phone/verify-otp
+ *   POST /api/v1/auth/google
  *   POST /api/v1/auth/refresh-token
  */
 
@@ -18,11 +19,13 @@ import {
   SendOtpRequest,
   SendOtpResponseData,
   VerifyOtpRequest,
+  GoogleLoginRequest,
   AuthTokenData,
   UserSummary,
   RefreshTokenRequest,
   RefreshTokenResponseData,
 } from "./api";
+import { signOutGoogle } from "./googleAuth";
 
 // ---------------------------------------------------------------------------
 // Re-export OpenAPI request / response types for auth callers
@@ -32,6 +35,7 @@ export type {
   SendOtpRequest,
   SendOtpResponseData,
   VerifyOtpRequest,
+  GoogleLoginRequest,
   AuthTokenData,
   UserSummary,
   RefreshTokenRequest,
@@ -40,6 +44,7 @@ export type {
 
 export type SendOtpResponse = ApiResponse<SendOtpResponseData>;
 export type VerifyOtpResponse = ApiResponse<AuthTokenData>;
+export type GoogleLoginResponse = ApiResponse<AuthTokenData>;
 export type RefreshTokenResponse = ApiResponse<RefreshTokenResponseData>;
 
 // ---------------------------------------------------------------------------
@@ -61,6 +66,21 @@ class AuthService {
     const result = await authApi.verifyPhoneOtp({ phone, otp });
 
     // Persist tokens so all subsequent authenticated calls can use them
+    await storeTokens({
+      accessToken: result.data.accessToken,
+      refreshToken: result.data.refreshToken,
+    });
+
+    return result;
+  }
+
+  /**
+   * Authenticate with a Google ID token via POST /api/v1/auth/google.
+   * Stores the returned Vyb JWT tokens on success.
+   */
+  async googleLogin(idToken: string): Promise<GoogleLoginResponse> {
+    const result = await authApi.googleLogin({ idToken });
+
     await storeTokens({
       accessToken: result.data.accessToken,
       refreshToken: result.data.refreshToken,
@@ -93,6 +113,7 @@ class AuthService {
 
   /** Remove stored tokens (logout). */
   async logout(): Promise<void> {
+    await signOutGoogle();
     await clearTokens();
   }
 

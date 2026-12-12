@@ -6,4 +6,5 @@ export * from "./matchService";
 export * from "./feedService";
 export * from "./apiClient";
 export * from "./authService";
+export * from "./googleAuth";
 export * as api from "./api";
